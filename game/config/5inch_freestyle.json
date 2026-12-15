@@ -1,0 +1,34 @@
+{
+  "name": "5inch_freestyle",
+  "mass_kg": 0.58,
+  "inertia_kgm2": [0.0016, 0.0024, 0.0014],
+  "arm_m": 0.078,
+  "max_thrust_per_motor_n": 9.25,
+  "yaw_torque_per_newton": 0.015,
+  "linear_drag": 0.12,
+  "angular_drag": 0.004,
+  "restitution": 0.4,
+  "physics_hz": 1000,
+  "impact": {
+    "min_speed_mps": 2.0,
+    "spin_per_mps": 0.9,
+    "max_spin_rad_s": 16.0,
+    "tumble_s": 0.35,
+    "recover_s": 0.25,
+    "cooldown_s": 0.2
+  },
+  "rates": {
+    "roll":  {"rc_rate": 1.0, "super_rate": 0.73, "expo": 0.10, "limit_dps": 1998},
+    "pitch": {"rc_rate": 1.0, "super_rate": 0.73, "expo": 0.10, "limit_dps": 1998},
+    "yaw":   {"rc_rate": 1.0, "super_rate": 0.70, "expo": 0.0,  "limit_dps": 1998}
+  },
+  "pid": {
+    "roll":  {"kp": 0.05, "ki": 0.40, "kd": 0.0, "i_limit": 0.30},
+    "pitch": {"kp": 0.05, "ki": 0.40, "kd": 0.0, "i_limit": 0.30},
+    "yaw":   {"kp": 0.45, "ki": 2.50, "kd": 0.0, "i_limit": 0.45}
+  },
+  "camera": {
+    "uptilt_deg": 35,
+    "fov_horizontal_deg": 115
+  }
+}

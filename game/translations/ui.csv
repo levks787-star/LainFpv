@@ -1,0 +1,10 @@
+key,en,ru
+osd_thr,THR,ГАЗ
+osd_spd,SPD,СКР
+osd_cam,CAM,КАМ
+osd_notx,NO TX,НЕТ ПДУ
+osd_tx,TX,ПДУ
+axis_roll,ROLL,КРЕН
+axis_pitch,PITCH,ТАНГ
+axis_yaw,YAW,РЫСК
+hint,R reset   V camera,R сброс   V камера

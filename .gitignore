@@ -1,0 +1,28 @@
+# Godot
+.godot/
+.import/
+export_presets.cfg
+
+# SCons / native build
+.sconsign*
+*.dblite
+*.os
+*.o
+*.obj
+*.a
+*.lib
+*.exp
+*.pdb
+compile_commands.json
+
+# Extension and test binaries
+bin/
+game/bin/*.so
+game/bin/*.dll
+game/bin/*.dylib
+game/bin/*.wasm
+
+# Editor / OS
+*.tmp
+*~
+.DS_Store

@@ -1,0 +1,246 @@
+extends Node
+
+var drone: DroneBody
+var self_test := false
+var finished := false
+var phase := 0
+var hover_y := 0.0
+var hover_thr := 0.0
+var cam_uptilt := 35.0
+
+var raw_axes := PackedFloat32Array()
+var raw_buttons := PackedByteArray()
+var joy_connected := false
+var joy_name := ""
+var mapped_roll := 0.0
+var mapped_pitch := 0.0
+var mapped_yaw := 0.0
+var mapped_throttle := 0.0
+
+var _device_id := -1
+var _deadband := 0.04
+var _axis_roll := 0
+var _axis_pitch := 1
+var _axis_throttle := 2
+var _axis_yaw := 3
+var _invert_roll := false
+var _invert_pitch := false
+var _invert_throttle := false
+var _invert_yaw := false
+var _reset_button := 0
+var _reset_held := false
+var _fpv := true
+
+func _init() -> void:
+	# Sticks must be written before DroneBody integrates this physics tick.
+	process_priority = -10
+	process_physics_priority = -10
+
+func _ready() -> void:
+	drone = get_node("../Drone") as DroneBody
+	self_test = _wants_self_test()
+	_load_radio()
+	raw_axes.resize(8)
+	raw_buttons.resize(12)
+	var text := FileAccess.get_file_as_string("res://config/5inch_freestyle.json")
+	if drone == null or text.is_empty() or not drone.configure_json(text):
+		var why := "missing drone"
+		if drone != null:
+			why = drone.get_config_error()
+		push_error("YardFPV flight config: " + why)
+		if self_test:
+			_fail("flight config: " + why)
+			return
+	else:
+		_apply_camera(text)
+	if drone != null:
+		drone.capture_spawn()
+		hover_y = drone.get_altitude()
+		hover_thr = drone.get_hover_throttle()
+		print("YardFPV hover_throttle=%.4f roll_dps=%.1f pitch_dps=%.1f yaw_dps=%.1f" % [
+			hover_thr,
+			drone.get_full_stick_rate_dps(0),
+			drone.get_full_stick_rate_dps(1),
+			drone.get_full_stick_rate_dps(2),
+		])
+
+func _physics_process(_delta: float) -> void:
+	if drone == null or finished:
+		return
+	_poll_radio()
+	if self_test:
+		_self_test()
+	else:
+		_joy_reset()
+		drone.set_sticks(mapped_roll, mapped_pitch, mapped_yaw, mapped_throttle)
+
+func _input(event: InputEvent) -> void:
+	if self_test or drone == null or finished:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key := event as InputEventKey
+		if key.physical_keycode == KEY_R:
+			drone.reset_to_spawn()
+		elif key.physical_keycode == KEY_V:
+			_toggle_view()
+
+func _self_test() -> void:
+	phase += 1
+	if phase <= 180:
+		drone.set_sticks(0.0, 0.0, 0.0, hover_thr)
+		if phase == 180:
+			var dy := absf(drone.get_altitude() - hover_y)
+			var vy := absf(drone.get_linear_velocity().y)
+			print("SELFTEST hover dy=%.4f vy=%.4f upset=%s" % [dy, vy, str(drone.is_upset())])
+			if dy > 0.2 or vy > 0.5 or drone.is_upset():
+				_fail("hover unstable dy=%.4f vy=%.4f" % [dy, vy])
+				return
+			drone.place(Vector3(0, 40, 0))
+			drone.set_sticks(1.0, 0.0, 0.0, hover_thr)
+	elif phase < 270:
+		drone.set_sticks(1.0, 0.0, 0.0, hover_thr)
+	elif phase == 270:
+		var rate := drone.get_pilot_rate_deg()
+		var expected := drone.get_full_stick_rate_dps(0)
+		var err := absf(rate.x - expected) / maxf(expected, 1.0)
+		print("SELFTEST roll actual=%.2f expected=%.2f err=%.4f pitch=%.2f yaw=%.2f alt=%.2f" % [
+			rate.x, expected, err, rate.y, rate.z, drone.get_altitude(),
+		])
+		if err > 0.12 or absf(rate.y) > 80.0 or absf(rate.z) > 80.0 or drone.get_altitude() < 5.0:
+			_fail("roll rate")
+			return
+		# Drop onto the ground from just above it. Closing speed stays under the
+		# tumble threshold, so the quad should settle instead of falling through.
+		drone.place(Vector3(0, 0.12, 0))
+		drone.set_sticks(0.0, 0.0, 0.0, 0.0)
+	elif phase < 330:
+		drone.set_sticks(0.0, 0.0, 0.0, 0.0)
+	else:
+		var altitude := drone.get_altitude()
+		print("SELFTEST ground y=%.4f" % altitude)
+		if altitude < 0.0 or altitude > 0.15:
+			_fail("ground contact y=%.4f" % altitude)
+			return
+		_pass()
+
+func _poll_radio() -> void:
+	var device := _resolve_device()
+	if device < 0:
+		joy_connected = false
+		joy_name = ""
+		for i in raw_axes.size():
+			raw_axes[i] = 0.0
+		for i in raw_buttons.size():
+			raw_buttons[i] = 0
+		mapped_roll = 0.0
+		mapped_pitch = 0.0
+		mapped_yaw = 0.0
+		mapped_throttle = 0.0
+		return
+	joy_connected = true
+	joy_name = Input.get_joy_name(device)
+	for i in raw_axes.size():
+		raw_axes[i] = Input.get_joy_axis(device, i)
+	for i in raw_buttons.size():
+		raw_buttons[i] = 1 if Input.is_joy_button_pressed(device, i) else 0
+	mapped_roll = _shape(Input.get_joy_axis(device, _axis_roll), _invert_roll)
+	mapped_pitch = _shape(Input.get_joy_axis(device, _axis_pitch), _invert_pitch)
+	mapped_yaw = _shape(Input.get_joy_axis(device, _axis_yaw), _invert_yaw)
+	mapped_throttle = _throttle(Input.get_joy_axis(device, _axis_throttle), _invert_throttle)
+
+func _joy_reset() -> void:
+	var down := false
+	if joy_connected and _reset_button >= 0 and _reset_button < raw_buttons.size():
+		down = raw_buttons[_reset_button] == 1
+	if down and not _reset_held:
+		drone.reset_to_spawn()
+	_reset_held = down
+
+func _resolve_device() -> int:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return -1
+	if _device_id >= 0 and pads.has(_device_id):
+		return _device_id
+	if _device_id >= 0:
+		return -1
+	return int(pads[0])
+
+func _shape(raw: float, invert: bool) -> float:
+	var value := -raw if invert else raw
+	value = clampf(value, -1.0, 1.0)
+	var magnitude := absf(value)
+	if magnitude < _deadband or _deadband >= 0.99:
+		return 0.0
+	return signf(value) * (magnitude - _deadband) / (1.0 - _deadband)
+
+func _throttle(raw: float, invert: bool) -> float:
+	var value := -raw if invert else raw
+	value = clampf(value, -1.0, 1.0)
+	return (value + 1.0) * 0.5
+
+func _load_radio() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("res://config/radio.cfg") != OK:
+		push_warning("YardFPV: config/radio.cfg missing, using AETR defaults")
+		return
+	_device_id = int(cfg.get_value("device", "id", -1))
+	_axis_roll = int(cfg.get_value("axes", "roll", 0))
+	_axis_pitch = int(cfg.get_value("axes", "pitch", 1))
+	_axis_throttle = int(cfg.get_value("axes", "throttle", 2))
+	_axis_yaw = int(cfg.get_value("axes", "yaw", 3))
+	_invert_roll = bool(cfg.get_value("invert", "roll", false))
+	_invert_pitch = bool(cfg.get_value("invert", "pitch", false))
+	_invert_throttle = bool(cfg.get_value("invert", "throttle", false))
+	_invert_yaw = bool(cfg.get_value("invert", "yaw", false))
+	_deadband = float(cfg.get_value("stick", "deadband", 0.04))
+	_reset_button = int(cfg.get_value("buttons", "reset", 0))
+
+func _apply_camera(text: String) -> void:
+	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var camera_cfg = parsed.get("camera", {})
+	if typeof(camera_cfg) != TYPE_DICTIONARY:
+		return
+	cam_uptilt = float(camera_cfg.get("uptilt_deg", 35.0))
+	var fov := float(camera_cfg.get("fov_horizontal_deg", 115.0))
+	var mount := drone.get_node("FpvMount") as Node3D
+	var camera := drone.get_node("FpvMount/FpvCamera") as Camera3D
+	if mount != null:
+		mount.rotation_degrees = Vector3(cam_uptilt, 0, 0)
+	if camera != null:
+		camera.fov = fov
+		camera.keep_aspect = Camera3D.KEEP_WIDTH
+
+func _toggle_view() -> void:
+	_fpv = not _fpv
+	var fpv := drone.get_node("FpvMount/FpvCamera") as Camera3D
+	var chase := drone.get_node("ChaseCamera") as Camera3D
+	if fpv != null:
+		fpv.current = _fpv
+	if chase != null:
+		chase.current = not _fpv
+
+func _wants_self_test() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--self-test":
+			return true
+	for arg in OS.get_cmdline_args():
+		if arg == "--self-test":
+			return true
+	return false
+
+func _fail(message: String) -> void:
+	if finished:
+		return
+	finished = true
+	print("SELFTEST FAIL: ", message)
+	get_tree().quit(1)
+
+func _pass() -> void:
+	if finished:
+		return
+	finished = true
+	print("SELFTEST PASS")
+	get_tree().quit(0)

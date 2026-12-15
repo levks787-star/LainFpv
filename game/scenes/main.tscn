@@ -1,0 +1,90 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/test_map.gd" id="1_map"]
+[ext_resource type="Script" path="res://scripts/drone_visual.gd" id="2_vis"]
+[ext_resource type="Script" path="res://scripts/sim_input.gd" id="3_in"]
+[ext_resource type="Script" path="res://scripts/osd.gd" id="4_osd"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.30, 0.48, 0.78, 1)
+sky_horizon_color = Color(0.72, 0.78, 0.82, 1)
+ground_bottom_color = Color(0.28, 0.27, 0.24, 1)
+ground_horizon_color = Color(0.52, 0.50, 0.46, 1)
+sun_angle_max = 32.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 2
+ssao_enabled = false
+glow_enabled = false
+fog_enabled = false
+
+[sub_resource type="BoxShape3D" id="DroneShape"]
+size = Vector3(0.28, 0.07, 0.28)
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-50, -30, 0)
+light_energy = 1.15
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 120.0
+shadow_bias = 0.04
+shadow_normal_bias = 1.0
+
+[node name="Map" type="Node3D" parent="."]
+script = ExtResource("1_map")
+
+[node name="Drone" type="DroneBody" parent="."]
+collision_layer = 2
+collision_mask = 1
+motion_mode = 1
+floor_snap_length = 0.0
+position = Vector3(0, 1.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Drone"]
+shape = SubResource("DroneShape")
+
+[node name="Visual" type="Node3D" parent="Drone"]
+script = ExtResource("2_vis")
+
+[node name="FpvMount" type="Node3D" parent="Drone"]
+position = Vector3(0, 0.03, -0.06)
+rotation_degrees = Vector3(35, 0, 0)
+
+[node name="FpvCamera" type="Camera3D" parent="Drone/FpvMount"]
+current = true
+fov = 115.0
+keep_aspect = 0
+near = 0.03
+far = 500.0
+
+[node name="ChaseCamera" type="Camera3D" parent="Drone"]
+position = Vector3(0, 0.42, 1.2)
+rotation_degrees = Vector3(-18, 0, 0)
+current = false
+fov = 70.0
+near = 0.05
+far = 500.0
+
+[node name="SimInput" type="Node" parent="."]
+script = ExtResource("3_in")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="OSD" type="Label" parent="UI"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 640.0
+offset_bottom = 460.0
+script = ExtResource("4_osd")
