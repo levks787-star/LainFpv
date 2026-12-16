@@ -27,12 +27,15 @@ var _bounds_half := Vector2(40, 40)
 var _ground_y := 0.0
 var _card_mesh: ArrayMesh
 var _horizon_mat: StandardMaterial3D
+var _opaque_mat: StandardMaterial3D
+var cc0: RefCounted
 
 func _init(anchor: Node3D, seed_value: int) -> void:
 	root = anchor
 	map_seed = seed_value
 	rng.seed = seed_value
 	_make_materials()
+	cc0 = load("res://scripts/cc0_props.gd").new(self)
 
 func _make_materials() -> void:
 	var sets := {
@@ -193,7 +196,7 @@ func column(pos: Vector3, height: float, radius: float = 0.32) -> void:
 	body.add_child(shape_node)
 	root.add_child(body)
 
-func pipe(pos: Vector3, length: float, radius: float, along: Vector3, mat_name: String, wear: Vector4 = Vector4(0.3, 0.05, 0.65, 0.0)) -> void:
+func pipe(pos: Vector3, length: float, radius: float, along: Vector3, mat_name: String, wear: Vector4 = Vector4(0.3, 0.05, 0.65, 0.0)) -> Node3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -217,6 +220,7 @@ func pipe(pos: Vector3, length: float, radius: float, along: Vector3, mat_name: 
 	shape_node.shape = shape
 	body.add_child(shape_node)
 	root.add_child(body)
+	return body
 
 func ring(pos: Vector3, outer: float, inner: float, rot: Vector3) -> void:
 	var mesh_inst := MeshInstance3D.new()
@@ -233,9 +237,10 @@ func ring(pos: Vector3, outer: float, inner: float, rot: Vector3) -> void:
 
 func container(pos: Vector3, yaw: float, tint: Vector3, length: float = 6.0) -> void:
 	var size := Vector3(2.35, 2.45, length)
-	box(pos + Vector3(0, size.y * 0.5, 0), size, "paintmetal", true, Vector3(rng.randf_range(-0.6, 0.6), yaw, rng.randf_range(-0.4, 0.4)), Vector4(0.35, 0.0, 0.55, 0.08), tint, 0.35)
+	var body := box(pos + Vector3(0, size.y * 0.5, 0), size, "paintmetal", true, Vector3(rng.randf_range(-0.6, 0.6), yaw, rng.randf_range(-0.4, 0.4)), Vector4(0.35, 0.0, 0.55, 0.08), tint, 0.35)
 	var door_pos := pos + Vector3(0.9, 1.15, length * 0.5 + 0.04)
-	box(door_pos, Vector3(1.05, 2.15, 0.06), "paintmetal", false, Vector3(0, yaw + rng.randf_range(8, 22), 0), Vector4(0.4, 0.0, 0.7, 0.0), tint * 0.85, 0.4, true, false)
+	var door := box(door_pos, Vector3(1.05, 2.15, 0.06), "paintmetal", false, Vector3(0, yaw + rng.randf_range(8, 22), 0), Vector4(0.4, 0.0, 0.7, 0.0), tint * 0.85, 0.4, true, false)
+	cc0.cover_container(body, door)
 
 func lamp(pos: Vector3, energy: float, color: Color, flicker: bool) -> void:
 	box(pos, Vector3(0.28, 0.16, 0.22), "iron", false, Vector3.ZERO, Vector4(0.2, 0.0, 0.4, 0.0), Vector3(0.4, 0.4, 0.42), 1.2, false, false)
@@ -481,12 +486,10 @@ func prop(slug: String, pos: Vector3, rot: Vector3, scale: float, collide: Vecto
 	root.add_child(holder)
 
 func tree(pos: Vector3, scale: float) -> void:
-	_foliage("res://assets/models/tree.glb", pos, scale, 0.16, 2.2)
-	tree_points.append(pos + Vector3(0, 1.4 * scale, 0))
+	cc0.tree(pos, scale)
 
 func bush(pos: Vector3, scale: float) -> void:
-	_foliage("res://assets/models/bush.glb", pos, scale, 0.0, 0.0)
-	tree_points.append(pos + Vector3(0, 0.3 * scale, 0))
+	cc0.bush(pos, scale)
 
 func _foliage(path: String, pos: Vector3, scale: float, trunk_r: float, trunk_h: float) -> void:
 	if not ResourceLoader.exists(path):
@@ -562,6 +565,7 @@ func grass_patch(center: Vector3, area: Vector2, count: int) -> void:
 	mesh_inst.visibility_range_end = 28.0
 	mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	root.add_child(mesh_inst)
+	cc0.clumps(center, area, count)
 
 func _make_grass() -> ArrayMesh:
 	var tool := SurfaceTool.new()
@@ -658,29 +662,7 @@ func excavator(pos: Vector3, yaw: float) -> void:
 	root.add_child(body)
 
 func fence(from: Vector3, to: Vector3, posts: int) -> void:
-	var dir := to - from
-	for i in posts:
-		var t := float(i) / float(maxi(posts - 1, 1))
-		var p := from.lerp(to, t)
-		p.y += rng.randf_range(-0.04, 0.05)
-		var lean := rng.randf_range(-3.0, 3.0)
-		if rng.randf() < 0.12:
-			lean += rng.randf_range(-8.0, 8.0)
-		box(p + Vector3(0, 0.7, 0), Vector3(0.08, 1.4, 0.08), "iron", false, Vector3(lean, 0, lean * 0.3), Vector4(0.25, 0.0, 0.7, 0.0), Vector3(0.75, 0.72, 0.68), 1.5, false, false)
-	var rail_rot := Basis.looking_at(dir.normalized(), Vector3.UP).get_euler() * 180.0 / PI
-	box((from + to) * 0.5 + Vector3(0, 1.15, 0), Vector3(0.03, 0.03, dir.length()), "iron", false, rail_rot, Vector4(0.3, 0.0, 0.75, 0.0), Vector3(0.8, 0.7, 0.55), 0.8, false, false)
-	box((from + to) * 0.5 + Vector3(0, 0.55, 0), Vector3(0.025, 0.025, dir.length()), "rust", false, rail_rot, Vector4(0.35, 0.0, 0.8, 0.0), Vector3(0.7, 0.6, 0.48), 0.9, false, false)
-	var block := StaticBody3D.new()
-	block.position = (from + to) * 0.5 + Vector3(0, 0.7, 0)
-	block.collision_layer = 1
-	block.collision_mask = 0
-	var shape_node := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.3, 1.4, dir.length())
-	shape_node.shape = shape
-	block.basis = Basis.looking_at(dir.normalized(), Vector3.UP)
-	block.add_child(shape_node)
-	root.add_child(block)
+	cc0.fence_line(from, to, posts)
 
 func edge(kind: String, center: Vector3, half: Vector2, ground_y: float) -> void:
 	_bounds_center = center
@@ -689,16 +671,13 @@ func edge(kind: String, center: Vector3, half: Vector2, ground_y: float) -> void
 	var skirt_mat := "gravel" if kind == "yard" else "forest"
 	box(Vector3(center.x, ground_y - 0.58, center.z), Vector3((half.x + 40.0) * 2.0, 1.0, (half.y + 40.0) * 2.0), skirt_mat, false, Vector3.ZERO, Vector4(0.35, 0.12, 0.0, 0.0), Vector3(0.72, 0.74, 0.68), 0.35, false, false)
 	_boundary(center, half)
-	var near := 110
-	var far := 40
+	cc0.forest_wall(kind, center, half, ground_y)
+	var far := 80
 	if kind == "forest":
-		near = 180
-		far = 60
+		far = 120
 	elif kind == "bridge":
-		near = 100
-		far = 36
-	_tree_ring(center, half, near, 2.0, 12.0, ground_y, 0.85, 1.7, Color(0.22, 0.34, 0.16))
-	_tree_ring(center, half, far, 14.0, 28.0, ground_y, 1.3, 2.4, Color(0.1, 0.14, 0.1))
+		far = 72
+	_tree_ring(center, half, far, 26.0, 44.0, ground_y, 1.05, 1.7, Color(0.16, 0.24, 0.13), true)
 	if kind == "yard":
 		_silhouettes(center, half, ground_y, 9, "concrete", 8.0, 26.0)
 	elif kind == "bridge":
@@ -851,7 +830,7 @@ func _wall(pos: Vector3, size: Vector3) -> void:
 	body.add_child(shape_node)
 	root.add_child(body)
 
-func _tree_ring(center: Vector3, half: Vector2, count: int, margin_min: float, margin_max: float, y: float, scale_min: float, scale_max: float, tint: Color) -> void:
+func _tree_ring(center: Vector3, half: Vector2, count: int, margin_min: float, margin_max: float, y: float, scale_min: float, scale_max: float, tint: Color, opaque: bool = false) -> void:
 	if _card_mesh == null:
 		_card_mesh = _make_cards()
 	if _horizon_mat == null:
@@ -869,12 +848,24 @@ func _tree_ring(center: Vector3, half: Vector2, count: int, margin_min: float, m
 		multi.set_instance_color(i, tint * Color(rng.randf_range(0.7, 1.15), rng.randf_range(0.75, 1.1), rng.randf_range(0.65, 1.0)))
 	var mesh_inst := MultiMeshInstance3D.new()
 	mesh_inst.multimesh = multi
-	mesh_inst.material_override = _horizon_mat
+	mesh_inst.material_override = _opaque_horizon() if opaque else _horizon_mat
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh_inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	mesh_inst.visibility_range_end = 260.0
 	mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	root.add_child(mesh_inst)
+
+func _opaque_horizon() -> StandardMaterial3D:
+	if _opaque_mat != null:
+		return _opaque_mat
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/textures/forest_diff.jpg")
+	mat.albedo_color = Color(0.22, 0.34, 0.16)
+	mat.roughness = 1.0
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_opaque_mat = mat
+	return mat
 
 func _make_horizon_mat() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -924,21 +915,22 @@ func _perimeter(center: Vector3, half: Vector2, margin_min: float, margin_max: f
 		return Vector3(center.x + along * half.x, y, center.z + half.y + margin)
 	return Vector3(center.x + along * half.x, y, center.z - half.y - margin)
 
-func _silhouettes(center: Vector3, half: Vector2, ground_y: float, count: int, mat_name: String, h_min: float, h_max: float) -> void:
+func _silhouettes(center: Vector3, half: Vector2, ground_y: float, count: int, _mat_name: String, _h_min: float, _h_max: float) -> void:
+	var paths: Array[String] = [
+		"res://assets/cc0/kenney/low-detail-building-a.glb",
+		"res://assets/cc0/kenney/low-detail-building-c.glb",
+		"res://assets/cc0/kenney/low-detail-building-e.glb",
+		"res://assets/cc0/kenney/low-detail-building-wide-a.glb",
+		"res://assets/cc0/kenney/building-h.glb",
+		"res://assets/cc0/kenney/building-k.glb",
+		"res://assets/cc0/kenney/building-d.glb",
+	]
 	for i in count:
-		var p := _perimeter(center, half, 18.0, 34.0, ground_y)
-		var h := rng.randf_range(h_min, h_max)
-		var w := rng.randf_range(4.0, 14.0)
-		var d := rng.randf_range(4.0, 12.0)
-		var tint := Vector3(rng.randf_range(0.28, 0.42), rng.randf_range(0.3, 0.44), rng.randf_range(0.32, 0.46))
-		var body := box(p + Vector3(0, h * 0.5, 0), Vector3(w, h, d), mat_name, false, Vector3(0, rng.randf_range(0, 80), 0), Vector4(0.45, 0.08, 0.15, 0.0), tint, 0.3, false, false)
-		var mesh_inst := body.get_child(0) as MeshInstance3D
-		if mesh_inst != null:
-			mesh_inst.remove_meta("yard_mat")
-			var flat := StandardMaterial3D.new()
-			flat.albedo_color = Color(tint.x, tint.y, tint.z)
-			flat.roughness = 1.0
-			mesh_inst.material_override = flat
+		var p := _perimeter(center, half, 18.0, 36.0, ground_y)
+		var path: String = paths[i % paths.size()]
+		var s := rng.randf_range(7.5, 13.5)
+		var tall := rng.randf_range(0.9, 1.8)
+		cc0.place(path, p, Vector3(0, rng.randf_range(0, 360), 0), Vector3(s, s * tall, s * rng.randf_range(0.85, 1.25)), Vector3.ZERO, false)
 
 func _scatter_decals(center: Vector3, half: Vector2, ground_y: float) -> void:
 	var paths := [

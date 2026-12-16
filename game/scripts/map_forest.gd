@@ -52,6 +52,7 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(-12, 2, -16))
 	kit.creak_points.append(Vector3(10, 1.5, -20))
 	kit.creak_points.append(Vector3(0, 0.4, -24))
+	kit.cc0.dress_forest()
 	kit.edge("forest", Vector3(0.0, 0.0, -16.0), Vector2(62.0, 68.0), -0.55)
 
 func _trees(kit: MapKit) -> void:
@@ -73,10 +74,6 @@ func _trees(kit: MapKit) -> void:
 		i += 1
 
 func _logs(kit: MapKit) -> void:
-	var bark := Vector4(0.48, 0.28, 0.02, 0.08)
-	kit.pipe(Vector3(-2.2, 0.28, -9.5), 6.5, 0.22, Vector3(1, 0.05, 0.15), "wood", bark)
-	kit.pipe(Vector3(3.5, 0.22, -15), 5.2, 0.16, Vector3(0.3, 0.0, -1), "wood", bark)
-	kit.pipe(Vector3(-1, -0.15, -26), 7.0, 0.28, Vector3(0.8, 0.05, 0.4), "wood", bark)
 	kit.box(Vector3(4.8, 0.18, -13.5), Vector3(0.08, 0.08, 1.4), "wood", false, Vector3(0, 20, 55), Vector4(0.3, 0.1, 0.0, 0.0), Vector3(0.7, 0.6, 0.45), 1.2, false, false)
 	kit.box(Vector3(-5.5, 0.4, -11), Vector3(0.06, 0.06, 1.1), "wood", false, Vector3(18, 10, 40), Vector4(0.2, 0.15, 0.0, 0.0), Vector3(0.65, 0.55, 0.4), 1.4, false, false)
 

@@ -75,4 +75,31 @@ ambientCG, `https://ambientcg.com/view?id=<id>`, CC0:
 - Poly Haven assets above — CC0 — https://polyhaven.com/license
 - ambientCG assets above — CC0 — https://ambientcg.com/license
 
+Модели CC0, которые заменяют коробки и старые низкополигональные деревья. Файлы лежат в `game/assets/cc0/` и в новых каталогах `game/assets/props/`.
+
+Quaternius, Ultimate Nature, CC0, https://quaternius.com/packs/ultimatenature.html — `game/assets/cc0/quaternius/`:
+
+- BirchTree_1, BirchTree_2, BirchTree_3, BirchTree_4, BirchTree_5, BirchTree_Dead_1, BirchTree_Dead_2
+- PineTree_1, PineTree_2, PineTree_3, PineTree_4, PineTree_5
+- CommonTree_1, CommonTree_2, CommonTree_3, CommonTree_Dead_1, Willow_1, Willow_2
+- Bush_1, Bush_2, BushBerries_1, Plant_1, Plant_2, Plant_3, Plant_4, Plant_5
+- Grass, Grass_2, Grass_Short, Flowers
+- Rock_1, Rock_2, Rock_3, Rock_4, Rock_5, Rock_Moss_1, Rock_Moss_2
+- TreeStump, TreeStump_Moss, WoodLog, WoodLog_Moss
+
+Kenney, CC0. Атлас `colormap.png` вшит в те GLB, которым он нужен.
+
+- Nature Kit, https://kenney.nl/assets/nature-kit — деревья, кусты, трава, брёвна, пни, камни, секции моста и заборы: tree_pineTallA, tree_pineTallC, tree_pineDefaultA, tree_pineRoundA, tree_pineSmallA, tree_oak, tree_default, tree_tall, tree_thin, plant_bush, plant_bushLarge, plant_bushDetailed, grass, grass_leafs, log, log_large, stump_round, stump_old, rock_largeA, rock_largeB, rock_smallA, bridge_wood, bridge_stone, bridge_side_wood, bridge_side_stone, fence_simple, fence_planks
+- City Kit (Commercial), https://kenney.nl/assets/city-kit-commercial — корпуса зданий: building-a, building-d, building-h, building-k, low-detail-building-a, low-detail-building-c, low-detail-building-e, low-detail-building-wide-a
+- City Kit (Industrial), https://kenney.nl/assets/city-kit-industrial — заводские объёмы: chimney-large, shipping-container-a, shipping-container-b, shipping-container-c, detail-tank, water-tower
+- Survival Kit, https://kenney.nl/assets/survival-kit — стройка и фермы: barrel, box-large, fence-fortified, metal-panel, resource-planks, structure-metal, structure-metal-wall
+
+Poly Haven, glTF 1K, CC0, `https://polyhaven.com/a/<slug>`:
+
+- fern_02, shrub_03, plastic_crate_01, plastic_crate_02, cardboard_box_01, cement_bag, trashbag, can_rusted, plastic_bottle_gallon
+- modular_industrial_pipes_01, concrete_road_barrier_02, ladder_sectioned_01, dry_branches_medium_01, tree_stump_01
+- wooden_barrels_01, spray_paint_bottles, oil_tin, metal_trash_can, hand_truck, modular_electric_cables
+
+У деревьев Quaternius нет развёртки. Ствол и крона красятся трипланарным шейдером по уже лежащим в репозитории текстурам 1K (кора/доски, лесная подстилка, штукатурка берёзы, гравий). Отдельной сетки арматуры нет: пучки труб стоят вместо неё.
+
 Кривая стиков повторяет опубликованную формулу Betaflight `applyBetaflightRates` (RC Rate, Super Rate, Expo). Исходный код Betaflight в репозиторий не копировался.

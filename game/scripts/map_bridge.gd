@@ -62,17 +62,23 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(0, 6, -24))
 	kit.creak_points.append(Vector3(-3, 4, -16))
 	kit.creak_points.append(Vector3(3, 4, -34))
+	kit.cc0.dress_bridge()
 	kit.edge("bridge", Vector3(0.0, 0.0, -4.0), Vector2(40.0, 44.0), -0.12)
 
 func _span(kit: MapKit) -> void:
 	kit.box(Vector3(0, 3.55, -24), Vector3(7.2, 0.38, 34), "concrete", true, Vector3(0.25, 0, 0), Vector4(0.5, 0.22, 0.06, 0.18), Vector3(0.9, 0.88, 0.84), 0.32)
-	kit.box(Vector3(-2.6, 4.6, -24), Vector3(0.18, 0.22, 33), "paintmetal", true, Vector3.ZERO, Vector4(0.3, 0.0, 0.75, 0.0), Vector3(0.62, 0.64, 0.66), 0.45)
-	kit.box(Vector3(2.6, 4.6, -24), Vector3(0.18, 0.22, 33), "paintmetal", true, Vector3(0, 0, 0.6), Vector4(0.35, 0.0, 0.8, 0.0), Vector3(0.55, 0.58, 0.6), 0.45)
+	var rail_l := kit.box(Vector3(-2.6, 4.6, -24), Vector3(0.18, 0.22, 33), "paintmetal", true, Vector3.ZERO, Vector4(0.3, 0.0, 0.75, 0.0), Vector3(0.62, 0.64, 0.66), 0.45)
+	var rail_r := kit.box(Vector3(2.6, 4.6, -24), Vector3(0.18, 0.22, 33), "paintmetal", true, Vector3(0, 0, 0.6), Vector4(0.35, 0.0, 0.8, 0.0), Vector3(0.55, 0.58, 0.6), 0.45)
+	kit.cc0.hide_meshes(rail_l)
+	kit.cc0.hide_meshes(rail_r)
 	for i in 8:
 		var z := -10.0 - float(i) * 4.0
-		kit.box(Vector3(0, 5.15, z), Vector3(5.4, 0.12, 0.12), "rust", false, Vector3.ZERO, Vector4(0.25, 0.0, 0.7, 0.0), Vector3(0.7, 0.62, 0.55), 0.8, false, false)
-		kit.box(Vector3(-2.4, 4.5, z), Vector3(0.1, 1.5, 0.1), "rust", false, Vector3(0, 0, 18), Vector4(0.2, 0.0, 0.65, 0.0), Vector3.ONE, 1.0, false, false)
-		kit.box(Vector3(2.4, 4.5, z), Vector3(0.1, 1.5, 0.1), "rust", false, Vector3(0, 0, -18), Vector4(0.2, 0.0, 0.65, 0.0), Vector3.ONE, 1.0, false, false)
+		var chord := kit.box(Vector3(0, 5.15, z), Vector3(5.4, 0.12, 0.12), "rust", false, Vector3.ZERO, Vector4(0.25, 0.0, 0.7, 0.0), Vector3(0.7, 0.62, 0.55), 0.8, false, false)
+		var brace_l := kit.box(Vector3(-2.4, 4.5, z), Vector3(0.1, 1.5, 0.1), "rust", false, Vector3(0, 0, 18), Vector4(0.2, 0.0, 0.65, 0.0), Vector3.ONE, 1.0, false, false)
+		var brace_r := kit.box(Vector3(2.4, 4.5, z), Vector3(0.1, 1.5, 0.1), "rust", false, Vector3(0, 0, -18), Vector4(0.2, 0.0, 0.65, 0.0), Vector3.ONE, 1.0, false, false)
+		kit.cc0.hide_meshes(chord)
+		kit.cc0.hide_meshes(brace_l)
+		kit.cc0.hide_meshes(brace_r)
 	kit.box(Vector3(-6.2, 7.2, -22), Vector3(1.35, 14.4, 1.35), "blocks", true, Vector3(0.6, 0, -0.5), Vector4(0.58, 0.34, 0.14, 0.06), Vector3(0.86, 0.84, 0.78), 0.32)
 	kit.box(Vector3(-4.2, 1.8, -9), Vector3(1.6, 3.6, 3.2), "blocks", true, Vector3(0, 0, 1), Vector4(0.6, 0.4, 0.1, 0.08), Vector3(0.86, 0.84, 0.78), 0.4)
 	kit.box(Vector3(4.2, 1.8, -9), Vector3(1.6, 3.6, 3.2), "blocks", true, Vector3(0, 0, -1.2), Vector4(0.55, 0.32, 0.08, 0.1), Vector3(0.9, 0.86, 0.8), 0.4)

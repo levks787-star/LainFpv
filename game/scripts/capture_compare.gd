@@ -37,21 +37,28 @@ func _run(sim) -> void:
 		Settings.apply_graphics_preset("high")
 		loader.call("build", id)
 		await _frames(16)
-		if not await _view(drone, shot[1] as Vector3, shot[2] as Vector3, 58.0, false, dir.path_join("lainfpv-cmp-%s-high-wide.png" % id)):
+		if not await _view(drone, shot[1] as Vector3, shot[2] as Vector3, 58.0, false, dir.path_join("lainfpv-models-%s-high-wide.png" % id)):
 			return
-		if not await _view(drone, shot[3] as Vector3, shot[4] as Vector3, 115.0, true, dir.path_join("lainfpv-cmp-%s-high-fpv.png" % id)):
+		if not await _view(drone, shot[3] as Vector3, shot[4] as Vector3, 115.0, true, dir.path_join("lainfpv-models-%s-high-fpv.png" % id)):
 			return
+		if id == "forest":
+			if not await _view(drone, Vector3(3.0, 1.55, -70.0), Vector3(-14.0, 5.0, 0.0), 100.0, true, dir.path_join("lainfpv-models-edge-high-fpv.png")):
+				return
 		if id == "yard":
-			if not await _view(drone, Vector3(7.5, 0.62, -5.2), Vector3(7.8, 0.04, -16.0), 34.0, false, dir.path_join("lainfpv-cmp-wet-high.png")):
+			if not await _view(drone, Vector3(7.5, 0.62, -5.2), Vector3(7.8, 0.04, -16.0), 34.0, false, dir.path_join("lainfpv-models-wet-high.png")):
 				return
 		Settings.apply_graphics_preset("ultra")
+		loader.call("build", id)
 		await _frames(12)
-		if not await _view(drone, shot[1] as Vector3, shot[2] as Vector3, 58.0, false, dir.path_join("lainfpv-cmp-%s-ultra-wide.png" % id)):
+		if not await _view(drone, shot[1] as Vector3, shot[2] as Vector3, 58.0, false, dir.path_join("lainfpv-models-%s-ultra-wide.png" % id)):
 			return
-		if not await _view(drone, shot[3] as Vector3, shot[4] as Vector3, 115.0, true, dir.path_join("lainfpv-cmp-%s-ultra-fpv.png" % id)):
+		if not await _view(drone, shot[3] as Vector3, shot[4] as Vector3, 115.0, true, dir.path_join("lainfpv-models-%s-ultra-fpv.png" % id)):
 			return
+		if id == "forest":
+			if not await _view(drone, Vector3(3.0, 1.55, -70.0), Vector3(-14.0, 5.0, 0.0), 100.0, true, dir.path_join("lainfpv-models-edge-ultra-fpv.png")):
+				return
 		if id == "yard":
-			if not await _view(drone, Vector3(7.5, 0.62, -5.2), Vector3(7.8, 0.04, -16.0), 34.0, false, dir.path_join("lainfpv-cmp-wet-ultra.png")):
+			if not await _view(drone, Vector3(7.5, 0.62, -5.2), Vector3(7.8, 0.04, -16.0), 34.0, false, dir.path_join("lainfpv-models-wet-ultra.png")):
 				return
 	Settings.apply_graphics_preset("medium")
 	print("COMPARE DONE")

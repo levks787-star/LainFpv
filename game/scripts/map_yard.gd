@@ -77,6 +77,7 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(-18, 12, -26))
 	kit.creak_points.append(Vector3(8, 5, -30))
 	kit.creak_points.append(Vector3(22, 10, -40))
+	kit.cc0.dress_yard()
 	kit.edge("yard", Vector3(0.0, 0.0, -24.0), Vector2(76.0, 88.0), 0.0)
 
 func _frame(kit: MapKit) -> void:
@@ -169,8 +170,10 @@ func _crane(kit: MapKit) -> void:
 
 func _chimney(kit: MapKit) -> void:
 	var pos := Vector3(22, 0, -42)
-	kit.pipe(pos + Vector3(0, 6, 0), 12.0, 1.15, Vector3.UP, "brick", Vector4(0.45, 0.4, 0.08, 0.0))
-	kit.pipe(pos + Vector3(0, 12.4, 0), 1.2, 1.35, Vector3.UP, "blocks", Vector4(0.55, 0.3, 0.12, 0.0))
+	var stack := kit.pipe(pos + Vector3(0, 6, 0), 12.0, 1.15, Vector3.UP, "brick", Vector4(0.45, 0.4, 0.08, 0.0))
+	var cap := kit.pipe(pos + Vector3(0, 12.4, 0), 1.2, 1.35, Vector3.UP, "blocks", Vector4(0.55, 0.3, 0.12, 0.0))
+	kit.cc0.adopt(stack, "res://assets/cc0/kenney/chimney-large.glb", Vector3(0, -6.0, 0), Vector3(2.3, 7.1, 2.3))
+	kit.cc0.hide_meshes(cap)
 	kit.box(pos + Vector3(0.2, 4, 1.2), Vector3(0.15, 3.5, 0.08), "rust", false, Vector3(0, 8, 0), Vector4(0.2, 0.0, 0.9, 0.0), Vector3(0.45, 0.28, 0.16), 1.0, false, false)
 
 func _gates(kit: MapKit) -> void:
@@ -184,7 +187,13 @@ func _gates(kit: MapKit) -> void:
 	kit.box(Vector3(4.0, 3.05, -5.4), Vector3(3.4, 0.08, 0.08), "paintmetal", true, Vector3(0, 0, -0.4), paint, Vector3(0.9, 0.9, 0.92), 1.0)
 
 func _scaffold(kit: MapKit) -> void:
-	kit.box(Vector3(-1.6, 1.3, -7.2), Vector3(0.08, 2.6, 0.08), "iron", true, Vector3(1, 0, 0), Vector4(0.2, 0.0, 0.7, 0.0), Vector3(0.8, 0.8, 0.82), 1.2)
-	kit.box(Vector3(0.7, 1.3, -7.2), Vector3(0.08, 2.6, 0.08), "iron", true, Vector3(-0.6, 0, 1), Vector4(0.2, 0.0, 0.7, 0.0), Vector3(0.8, 0.8, 0.82), 1.2)
-	kit.box(Vector3(-0.45, 2.55, -7.2), Vector3(2.5, 0.07, 0.07), "iron", true, Vector3.ZERO, Vector4(0.25, 0.0, 0.6, 0.0), Vector3(0.75, 0.75, 0.78), 1.0)
+	var post_a := kit.box(Vector3(-1.6, 1.3, -7.2), Vector3(0.08, 2.6, 0.08), "iron", true, Vector3(1, 0, 0), Vector4(0.2, 0.0, 0.7, 0.0), Vector3(0.8, 0.8, 0.82), 1.2)
+	var post_b := kit.box(Vector3(0.7, 1.3, -7.2), Vector3(0.08, 2.6, 0.08), "iron", true, Vector3(-0.6, 0, 1), Vector4(0.2, 0.0, 0.7, 0.0), Vector3(0.8, 0.8, 0.82), 1.2)
+	var beam := kit.box(Vector3(-0.45, 2.55, -7.2), Vector3(2.5, 0.07, 0.07), "iron", true, Vector3.ZERO, Vector4(0.25, 0.0, 0.6, 0.0), Vector3(0.75, 0.75, 0.78), 1.0)
+	kit.cc0.hide_meshes(post_a)
+	kit.cc0.hide_meshes(post_b)
+	kit.cc0.hide_meshes(beam)
+	kit.cc0.place("res://assets/cc0/kenney/structure-metal.glb", Vector3(-0.45, 0, -7.2), Vector3(0, 8, 0), Vector3(4.8, 5.6, 4.8), Vector3.ZERO, true)
+	kit.cc0.place("res://assets/cc0/kenney/structure-metal-wall.glb", Vector3(-0.45, 0, -6.7), Vector3(0, 8, 0), Vector3(4.6, 5.2, 3.2), Vector3.ZERO, false)
+	kit.cc0.place("res://assets/cc0/kenney/resource-planks.glb", Vector3(-0.45, 2.35, -7.2), Vector3(0, 8, 0), Vector3(3.4, 2.8, 3.4), Vector3.ZERO, false)
 	kit.sheet(Vector3(-0.45, 1.35, -7.05), Vector2(2.05, 1.7), Vector3(90, 0, 0), Color(0.78, 0.93, 0.86), Color(0.2, 0.42, 0.34))
