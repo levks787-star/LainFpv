@@ -79,11 +79,11 @@ func _sky() -> void:
 	env.fog_aerial_perspective = 0.62 if _id == "rain" or _id == "overcast" else 0.48
 	env.fog_sky_affect = 0.95 if _id == "rain" else 0.82
 	env.tonemap_exposure = float(look["exposure"])
-	env.background_energy_multiplier = 0.16 if _id == "night" else 1.0
+	env.background_energy_multiplier = 0.38 if _id == "night" else 1.0
 	if _id == "night":
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.035, 0.045, 0.08)
-		env.ambient_light_energy = 0.45
+		env.ambient_light_color = Color(0.08, 0.09, 0.14)
+		env.ambient_light_energy = 0.85
 	else:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.ambient_light_energy = 1.0
@@ -119,12 +119,12 @@ func _look(id: String, ultra: bool) -> Dictionary:
 		fog_d = 0.026 if ultra else 0.034
 	elif id == "night":
 		euler = Vector3(-20, 50, 0)
-		sun = Color(0.22, 0.32, 0.58)
-		energy = 0.02
-		fog = Color(0.03, 0.045, 0.08)
-		sky = 0.06
-		exposure = 0.6 if ultra else 0.68
-		fog_d = 0.014 if ultra else 0.02
+		sun = Color(0.35, 0.42, 0.62)
+		energy = 0.05
+		fog = Color(0.1, 0.12, 0.18)
+		sky = 0.22
+		exposure = 0.82 if ultra else 0.92
+		fog_d = 0.01 if ultra else 0.013
 	return {
 		"euler": euler,
 		"sun": sun,

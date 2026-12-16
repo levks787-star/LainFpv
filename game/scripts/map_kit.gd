@@ -204,6 +204,42 @@ func _paint(mesh_inst: MeshInstance3D, mat_name: String, wear: Vector4, tint: Ve
 	mesh_inst.set_meta("yard_tint", tint)
 	mesh_inst.set_meta("yard_uv", uv)
 
+func tapered(pos: Vector3, height: float, bottom_r: float, top_r: float, mat_name: String, wear: Vector4, tint: Vector3, uv: float, collide: bool) -> Node3D:
+	var body: Node3D
+	if collide:
+		var solid := StaticBody3D.new()
+		solid.collision_layer = 1
+		solid.collision_mask = 0
+		body = solid
+	else:
+		body = Node3D.new()
+	body.position = pos + Vector3(0, height * 0.5, 0)
+	var mesh_inst := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = bottom_r
+	mesh.top_radius = top_r
+	mesh.height = height
+	mesh.radial_segments = 20
+	mesh_inst.mesh = mesh
+	_paint(mesh_inst, mat_name, wear, tint, uv)
+	mesh_inst.set_meta("yard_size", Vector3(maxf(bottom_r, top_r) * 2.0, height, maxf(bottom_r, top_r) * 2.0))
+	body.add_child(mesh_inst)
+	if collide:
+		var shape_node := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = (bottom_r + top_r) * 0.5
+		shape.height = height
+		shape_node.shape = shape
+		body.add_child(shape_node)
+		if height > 6.0:
+			var occ := OccluderInstance3D.new()
+			var occ_box := BoxOccluder3D.new()
+			occ_box.size = Vector3(bottom_r * 1.7, height * 0.9, bottom_r * 1.7)
+			occ.occluder = occ_box
+			body.add_child(occ)
+	root.add_child(body)
+	return body
+
 func column(pos: Vector3, height: float, radius: float = 0.32) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -289,7 +325,7 @@ func night_lamp(pos: Vector3, energy: float, color: Color, kind: String, shadow:
 			light = spot
 		else:
 			var omni := OmniLight3D.new()
-			omni.omni_range = 8.0 + energy * 1.4
+			omni.omni_range = 16.0 + energy
 			light = omni
 		light.position = glow_pos
 	elif kind == "wall":

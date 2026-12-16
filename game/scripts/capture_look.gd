@@ -9,6 +9,7 @@ func start() -> void:
 	_hide_osd()
 	_pose(kind)
 	await _frames(16)
+	_pose(kind)
 	DirAccess.make_dir_recursive_absolute("/tmp/lainfpv-look")
 	if not await _save("/tmp/lainfpv-look/%s.png" % kind):
 		return
@@ -19,13 +20,25 @@ func _pose(kind: String) -> void:
 	if kind == "rain":
 		_fpv(Vector3(8.4, 2.6, -0.4), -62.0, 4.0)
 	elif kind == "orbit":
-		_fpv(Vector3(54.0, 16.0, 38.0), -18.0, 32.0)
+		_wide_fpv(Vector3(58.0, 11.0, 44.0), Vector3(38.0, 34.0, 22.0))
 	elif kind == "wide" or kind == "day":
-		_cam(Vector3(78.0, 28.0, 64.0), Vector3(38.0, 28.0, 22.0))
+		_cam(Vector3(98.0, 44.0, 88.0), Vector3(38.0, 34.0, 22.0), 58.0)
 	elif kind == "night":
-		_cam(Vector3(46.0, 12.0, 42.0), Vector3(8.0, 8.0, -22.0))
+		_cam(Vector3(80.0, 6.0, 72.0), Vector3(40.0, 32.0, 24.0), 70.0)
 	else:
-		_cam(Vector3(34.0, 11.0, 18.0), Vector3(-6.0, 6.0, -30.0))
+		_cam(Vector3(34.0, 11.0, 18.0), Vector3(-6.0, 6.0, -30.0), 50.0)
+
+func _wide_fpv(from: Vector3, at: Vector3) -> void:
+	var cam := get_parent().get_node_or_null("OrbitCam") as Camera3D
+	if cam == null:
+		cam = Camera3D.new()
+		cam.name = "OrbitCam"
+		get_parent().add_child(cam)
+	cam.fov = 115.0
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.current = true
+	cam.global_position = from
+	cam.look_at(at, Vector3.UP)
 
 func _fpv(pos: Vector3, pitch_deg: float, yaw_deg: float) -> void:
 	var drone := get_tree().get_first_node_in_group("drone") as Node3D
@@ -39,9 +52,9 @@ func _fpv(pos: Vector3, pitch_deg: float, yaw_deg: float) -> void:
 	if fpv != null:
 		fpv.current = true
 
-func _cam(from: Vector3, at: Vector3) -> void:
+func _cam(from: Vector3, at: Vector3, fov: float) -> void:
 	var cam := Camera3D.new()
-	cam.fov = 50.0
+	cam.fov = fov
 	cam.current = true
 	get_parent().add_child(cam)
 	cam.global_position = from

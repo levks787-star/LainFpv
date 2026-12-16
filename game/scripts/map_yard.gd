@@ -78,8 +78,90 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(8, 5, -30))
 	kit.creak_points.append(Vector3(22, 10, -40))
 	kit.cc0.dress_yard()
+	_factory(kit)
 	_site_lights(kit)
 	kit.edge("yard", Vector3(0.0, 0.0, -24.0), Vector2(76.0, 88.0), 0.0)
+
+func _factory(kit: MapKit) -> void:
+	var foot := Vector3(38, 0, 22)
+	kit.hard_footprint(foot, Vector3(16, 1, 16), 0.0)
+	var plinth := kit.tapered(foot, 0.85, 6.4, 5.6, "concrete", Vector4(0.58, 0.18, 0.08, 0.12), Vector3(0.74, 0.72, 0.68), 0.22, true)
+	plinth.add_to_group("chimney")
+	var wear := Vector4(0.68, 0.4, 0.14, 0.16)
+	var tint := Vector3(0.8, 0.6, 0.5)
+	var lower := kit.tapered(foot + Vector3(0, 0.8, 0), 46.0, 3.25, 2.3, "brick", wear, tint, 0.15, true)
+	lower.add_to_group("chimney")
+	var upper := kit.tapered(foot + Vector3(0, 46.8, 0), 26.0, 2.3, 1.55, "brick", wear, tint * 0.9, 0.15, true)
+	upper.add_to_group("chimney")
+	kit.tapered(foot + Vector3(0, 64.2, 0), 9.4, 2.02, 1.68, "brick", Vector4(0.88, 0.12, 0.62, 0.45), Vector3(0.2, 0.18, 0.16), 0.18, false)
+	kit.tapered(foot + Vector3(0, 72.8, 0), 0.7, 1.9, 1.72, "blocks", Vector4(0.5, 0.08, 0.35, 0.1), Vector3(0.28, 0.26, 0.24), 0.35, false)
+	_ladder(kit)
+	_deck(kit, 26.0)
+	_deck(kit, 50.0)
+	kit.night_lamp(foot + Vector3(0, 74.2, 0), 4.8, Color(1.0, 0.1, 0.06), "beacon", false)
+	kit.night_lamp(Vector3(64, 0, 48), 3.3, Color(1.0, 0.72, 0.38), "pole", false)
+	kit.night_lamp(Vector3(38, 0, 58), 3.2, Color(1.0, 0.74, 0.4), "pole", false)
+	kit.night_lamp(Vector3(12, 0, 48), 3.1, Color(1.0, 0.7, 0.36), "pole", false)
+	kit.night_lamp(Vector3(2, 0, 24), 2.8, Color(1.0, 0.75, 0.42), "pole", false)
+	kit.night_lamp(Vector3(14, 0, -4), 2.6, Color(1.0, 0.73, 0.4), "pole", false)
+	kit.night_lamp(Vector3(66, 0, -6), 2.5, Color(1.0, 0.76, 0.44), "pole", false)
+	kit.night_lamp(Vector3(18.45, 3.3, -28), 2.4, Color(1.0, 0.78, 0.48), "wall", false)
+	kit.night_lamp(Vector3(18.45, 3.3, -38), 2.3, Color(1.0, 0.8, 0.5), "wall", false)
+	kit.night_lamp(Vector3(1.55, 3.2, -30), 2.2, Color(1.0, 0.74, 0.42), "wall", false)
+
+func _stack_radius(y: float) -> float:
+	if y <= 46.8:
+		return lerpf(3.25, 2.3, clampf((y - 0.8) / 46.0, 0.0, 1.0))
+	return lerpf(2.3, 1.55, clampf((y - 46.8) / 26.0, 0.0, 1.0))
+
+func _ladder(kit: MapKit) -> void:
+	var count := 80
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	var rung := BoxMesh.new()
+	rung.size = Vector3(0.055, 0.032, 0.48)
+	multi.mesh = rung
+	multi.instance_count = count
+	var inst := MultiMeshInstance3D.new()
+	inst.multimesh = multi
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.34, 0.33, 0.31)
+	mat.metallic = 0.72
+	mat.roughness = 0.42
+	inst.material_override = mat
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var y0 := 1.2
+	var y1 := 71.0
+	for i in count:
+		var y := y0 + float(i) * (y1 - y0) / float(count - 1)
+		var x := 38.0 + _stack_radius(y) + 0.1
+		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(x, y, 22.0)))
+	kit.root.add_child(inst)
+	_rail(kit, y0, y1, 0.22)
+	_rail(kit, y0, y1, -0.22)
+
+func _rail(kit: MapKit, y0: float, y1: float, z_off: float) -> void:
+	var x0 := 38.0 + _stack_radius(y0) + 0.14
+	var x1 := 38.0 + _stack_radius(y1) + 0.14
+	var mid := Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, 22.0 + z_off)
+	var dx := x1 - x0
+	var dy := y1 - y0
+	var length := sqrt(dx * dx + dy * dy)
+	var ang := rad_to_deg(atan2(-dx, dy))
+	kit.box(mid, Vector3(0.04, length, 0.04), "iron", true, Vector3(0, 0, ang), Vector4(0.4, 0.0, 0.6, 0.0), Vector3(0.4, 0.38, 0.36), 1.4, true, false)
+
+func _deck(kit: MapKit, y: float) -> void:
+	var radius := _stack_radius(y)
+	for i in 8:
+		if i == 0:
+			continue
+		var angle := TAU * float(i) / 8.0
+		var mid_r := radius + 0.78
+		var center := Vector3(38.0 + cos(angle) * mid_r, y, 22.0 + sin(angle) * mid_r)
+		var yaw := rad_to_deg(-angle)
+		kit.box(center, Vector3(1.2, 0.1, 1.45), "iron", true, Vector3(0, yaw, 0), Vector4(0.42, 0.0, 0.5, 0.0), Vector3(0.48, 0.46, 0.44), 0.65, true, false)
+		var lip := Vector3(38.0 + cos(angle) * (radius + 1.28), y + 0.7, 22.0 + sin(angle) * (radius + 1.28))
+		kit.box(lip, Vector3(0.05, 0.06, 1.25), "iron", false, Vector3(0, yaw, 0), Vector4(0.35, 0.0, 0.55, 0.0), Vector3(0.62, 0.48, 0.32), 1.0, false, false)
 
 func _site_lights(kit: MapKit) -> void:
 	kit.night_lamp(Vector3(-18, 21.4, -32), 6.2, Color(1.0, 0.84, 0.58), "flood", true)

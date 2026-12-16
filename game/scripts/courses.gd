@@ -2,7 +2,7 @@ extends RefCounted
 
 # Race tracks. Yaw 0 is a gate you cross toward -Z, which is also how place()
 # leaves the quad, so every start pad faces the first gate.
-# yard_stack stays hidden until a node in group "chimney" exists.
+# yard_stack is the orbit around the yard chimney. yard_crane steps aside while it is listed.
 
 const ORDER: Array[String] = [
 	"yard_hall", "yard_frames", "yard_crane", "yard_stack",
@@ -45,13 +45,12 @@ const COURSES := {
 	"yard_stack": {
 		"map": "yard",
 		"label": "course_yard_stack",
-		"soon": true,
-		"start": Vector3(38, 1.2, 38),
+		"start": Vector3(38, 1.2, 52),
 		"gates": [
-			{"p": Vector3(38, 8, 30), "yaw": 0.0, "w": 6.0, "h": 4.0},
-			{"p": Vector3(50, 12, 22), "yaw": -90.0, "w": 6.0, "h": 4.0},
-			{"p": Vector3(38, 16, 14), "yaw": 180.0, "w": 6.0, "h": 4.0},
-			{"p": Vector3(26, 10, 22), "yaw": 90.0, "w": 6.0, "h": 4.0},
+			{"p": Vector3(38, 10, 42), "yaw": 0.0, "w": 8.0, "h": 5.0},
+			{"p": Vector3(58, 14, 22), "yaw": -90.0, "w": 8.0, "h": 5.0},
+			{"p": Vector3(38, 18, 2), "yaw": 180.0, "w": 8.0, "h": 5.0},
+			{"p": Vector3(18, 12, 22), "yaw": 90.0, "w": 8.0, "h": 5.0},
 		],
 	},
 	"forest_aisle": {
@@ -117,10 +116,12 @@ const COURSES := {
 }
 
 static func for_map(map_id: String) -> Array[String]:
-	var chimney := false
+	# The menu has no map nodes. The yard scene always builds the stack, so the
+	# orbit is offered for that map even before the flight scene exists.
+	var chimney := map_id == "yard"
 	var tree := Engine.get_main_loop() as SceneTree
-	if tree != null:
-		chimney = tree.get_first_node_in_group("chimney") != null
+	if tree != null and tree.get_first_node_in_group("chimney") != null:
+		chimney = true
 	var out: Array[String] = []
 	for id in ORDER:
 		var item: Dictionary = COURSES[id]
@@ -290,7 +291,7 @@ static func self_test() -> bool:
 		return false
 	if for_map("yard").size() != 3 or for_map("forest").size() != 3 or for_map("bridge").size() != 3:
 		return false
-	if for_map("yard").has("yard_stack"):
+	if not for_map("yard").has("yard_stack") or for_map("yard").has("yard_crane"):
 		return false
 	if str(track("bridge_under").get("map", "")) != "bridge":
 		return false
