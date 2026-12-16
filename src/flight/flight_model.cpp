@@ -132,6 +132,18 @@ void FlightModel::set_params(const DroneParams &params) {
 	pid_z_.set_gains(params_.pid_roll);
 }
 
+void FlightModel::set_rate_curve(int axis, float rc_rate, float super_rate, float expo) {
+	RateCurve *curve = &params_.roll;
+	if (axis == 1) {
+		curve = &params_.pitch;
+	} else if (axis == 2) {
+		curve = &params_.yaw;
+	}
+	curve->rc_rate = rc_rate;
+	curve->super_rate = super_rate;
+	curve->expo = expo;
+}
+
 void FlightModel::reset(const Vec3 &position, const Quat &orientation) {
 	position_ = position;
 	velocity_ = {};

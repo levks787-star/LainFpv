@@ -1,0 +1,7 @@
+{
+  "drones": [
+    {"id": "whoop_75", "file": "res://config/whoop_75.json", "label_key": "preset_whoop"},
+    {"id": "3inch", "file": "res://config/3inch.json", "label_key": "preset_3inch"},
+    {"id": "5inch_freestyle", "file": "res://config/5inch_freestyle.json", "label_key": "preset_5inch"}
+  ]
+}

@@ -21,6 +21,8 @@ class FlightModel {
 public:
 	void set_params(const DroneParams &params);
 	const DroneParams &params() const { return params_; }
+	// axis 0 roll, 1 pitch, 2 yaw. Leaves the PIDs alone.
+	void set_rate_curve(int axis, float rc_rate, float super_rate, float expo);
 
 	void reset(const Vec3 &position, const Quat &orientation);
 	void set_sticks(float roll, float pitch, float yaw, float throttle);

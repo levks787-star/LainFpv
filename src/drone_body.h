@@ -27,6 +27,8 @@ public:
 	void reset_to_spawn();
 	void place(const Vector3 &position);
 	bool configure_json(const String &json);
+	void set_rate_curve(int axis, float rc_rate, float super_rate, float expo);
+	static float preview_full_stick_dps(float rc_rate, float super_rate, float expo);
 	String get_config_error() const;
 
 	float get_speed() const;

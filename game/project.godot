@@ -5,13 +5,14 @@ config_version=5
 
 config/name="YardFPV"
 config/description="FPV quad simulator"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 
 I18n="*res://scripts/i18n.gd"
+Settings="*res://scripts/settings.gd"
 
 [display]
 

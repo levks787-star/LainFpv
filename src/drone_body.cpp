@@ -1,6 +1,7 @@
 #include "drone_body.h"
 
 #include <godot_cpp/classes/kinematic_collision3d.hpp>
+#include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -15,6 +16,8 @@ void DroneBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("reset_to_spawn"), &DroneBody::reset_to_spawn);
 	ClassDB::bind_method(D_METHOD("place", "position"), &DroneBody::place);
 	ClassDB::bind_method(D_METHOD("configure_json", "json"), &DroneBody::configure_json);
+	ClassDB::bind_method(D_METHOD("set_rate_curve", "axis", "rc_rate", "super_rate", "expo"), &DroneBody::set_rate_curve);
+	ClassDB::bind_static_method("DroneBody", D_METHOD("preview_full_stick_dps", "rc_rate", "super_rate", "expo"), &DroneBody::preview_full_stick_dps);
 	ClassDB::bind_method(D_METHOD("get_config_error"), &DroneBody::get_config_error);
 	ClassDB::bind_method(D_METHOD("get_speed"), &DroneBody::get_speed);
 	ClassDB::bind_method(D_METHOD("get_throttle"), &DroneBody::get_throttle);
@@ -94,6 +97,18 @@ void DroneBody::reset_to_spawn() {
 	xf.basis = Basis(Quaternion(q.x, q.y, q.z, q.w));
 	set_global_transform(xf);
 	reset_physics_interpolation();
+}
+
+void DroneBody::set_rate_curve(int axis, float rc_rate, float super_rate, float expo) {
+	flight_.set_rate_curve(axis, rc_rate, super_rate, expo);
+}
+
+float DroneBody::preview_full_stick_dps(float rc_rate, float super_rate, float expo) {
+	yardfpv::RateCurve curve;
+	curve.rc_rate = rc_rate;
+	curve.super_rate = super_rate;
+	curve.expo = expo;
+	return yardfpv::betaflight_setpoint_dps(1.f, curve);
 }
 
 bool DroneBody::configure_json(const String &json) {
@@ -176,6 +191,7 @@ void DroneBody::_physics_process(double delta) {
 	Vector3 hard_normal;
 	Vector3 soft_normal;
 	float hard_speed = 0.f;
+	bool pushed = false;
 
 	const float distance = static_cast<float>(motion.length());
 	int slices = 1;
@@ -196,6 +212,20 @@ void DroneBody::_physics_process(double delta) {
 			Ref<KinematicCollision3D> hit = move_and_collide(remain, false, 0.001, false, 1);
 			if (hit.is_null()) {
 				break;
+			}
+			if (!pushed) {
+				RigidBody3D *rigid = Object::cast_to<RigidBody3D>(hit->get_collider());
+				if (rigid != nullptr) {
+					pushed = true;
+					const float speed = velocity.length();
+					if (speed > 0.4f) {
+						float mag = speed * flight_.params().mass * 0.45f;
+						if (mag > 0.35f) {
+							mag = 0.35f;
+						}
+						rigid->apply_central_impulse(to_godot(velocity) * (mag / speed));
+					}
+				}
 			}
 			const Vector3 normal = hit->get_normal();
 			const float closing = velocity.dot(to_vec(normal));

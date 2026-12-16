@@ -81,6 +81,7 @@ far = 500.0
 script = ExtResource("3_in")
 
 [node name="UI" type="CanvasLayer" parent="."]
+layer = 10
 
 [node name="OSD" type="Label" parent="UI"]
 offset_left = 16.0

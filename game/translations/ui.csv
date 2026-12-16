@@ -7,7 +7,68 @@ osd_tx,TX,ПДУ
 axis_roll,ROLL,КРЕН
 axis_pitch,PITCH,ТАНГ
 axis_yaw,YAW,РЫСК
+axis_throttle,THR,ГАЗ
 preset_whoop,75mm whoop,75 мм вуп
 preset_3inch,3-inch,3 дюйма
 preset_5inch,5in freestyle,5 дюймов фристайл
-hint,1-3 drone   R reset   V camera,1-3 дрон   R сброс   V камера
+hint,Esc menu   R reset   V camera   1-3 drone,Esc меню   R сброс   V камера   1-3 дрон
+menu_sub,Freestyle,Фристайл
+menu_fly,Fly,Полёт
+menu_drone,Drone,Дрон
+menu_map,Map,Карта
+menu_settings,Settings,Настройки
+menu_quit,Quit,Выход
+menu_back,Back,Назад
+pause_title,Paused,Пауза
+pause_resume,Resume,Продолжить
+pause_restart,Restart,Сначала
+pause_settings,Settings,Настройки
+pause_menu,Main menu,В меню
+pause_hint,Esc resume,Esc продолжить
+pause_button,Pause button,Кнопка паузы
+drone_title,Drone,Дрон
+map_title,Map,Карта
+map_test,Test map,Тестовая карта
+map_test_desc,Field with a gate boxes and trees,Поле с воротами ящиками и деревьями
+set_radio,Radio,Аппаратура
+set_rates,Rates,Рейты
+set_camera,Camera,Камера
+set_osd,OSD,OSD
+set_video,Video,Видео
+set_audio,Audio,Звук
+set_graphics,Graphics,Графика
+set_language,Language,Язык
+invert,Invert,Инверсия
+deadband,Deadband,Мёртвая зона
+calibrate,Calibrate,Калибровка
+calibrate_hint,Move every stick to both ends then let them spring back to center.,Отклоните все стики до упора и отпустите их в центр.
+cal_save,Calibration saved,Калибровка записана
+radio_factory,Factory radio,Заводская аппаратура
+rate_rc,RC rate,RC rate
+rate_super,Super,Super
+rate_expo,Expo,Expo
+rate_max,Full stick,Полный стик
+cam_fov,Horizontal FOV,Горизонтальный FOV
+cam_uptilt,Uptilt,Наклон вверх
+osd_sticks,Stick overlay,Стики
+osd_speed,Speed,Скорость
+osd_angle,Camera angle,Угол камеры
+osd_name,Drone name,Имя дрона
+fx_jitter,Motor vibration,Вибрация моторов
+fx_wobble,Soft mount,Мягкое крепление
+fx_shutter,Rolling shutter,Роллинг шаттер
+fx_exposure,Auto exposure,Автоэкспозиция
+fx_noise,Sensor noise,Шум матрицы
+fx_analog,Analog video,Аналоговое видео
+vol_master,Master,Общая
+vol_motors,Motors,Моторы
+vol_ambient,Ambient,Фон
+gfx_scale,Resolution scale,Масштаб разрешения
+gfx_shadows,Shadows,Тени
+gfx_vsync,VSync,VSync
+gfx_fps,FPS cap (0 uncapped),Лимит FPS (0 без лимита)
+gfx_fps_off,0 leaves the frame rate uncapped.,0 снимает лимит кадров.
+lang_en,English,English
+lang_ru,Russian,Русский
+preview,Preview,Просмотр
+no_radio,No radio,Нет аппаратуры

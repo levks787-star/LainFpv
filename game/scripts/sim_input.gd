@@ -2,6 +2,9 @@ extends Node
 
 var drone: DroneBody
 var self_test := false
+var bench := false
+var _bench_spooled := false
+var _preset_path := "res://config/5inch_freestyle.json"
 var finished := false
 var phase := 0
 var hover_y := 0.0
@@ -42,25 +45,45 @@ func _init() -> void:
 func _ready() -> void:
 	drone = get_node("../Drone") as DroneBody
 	self_test = _wants_self_test()
-	_load_radio()
-	raw_axes.resize(8)
-	raw_buttons.resize(12)
-	if not _load_preset_path("res://config/5inch_freestyle.json") and self_test:
-		_fail("flight config")
-		return
+	bench = _has_arg("--bench")
 	if _wants_shots():
 		manual_sticks = true
+	raw_axes.resize(8)
+	raw_buttons.resize(12)
+	var path := "res://config/5inch_freestyle.json"
+	if not self_test and not manual_sticks and not bench:
+		path = Settings.preset_path()
+	if not _load_preset_path(path) and self_test:
+		_fail("flight config")
+		return
+	var extras_script: Script = load("res://scripts/flight_extras.gd")
+	var extras: Node = extras_script.new()
+	add_child(extras)
+	extras.call("setup", self)
+	if not Settings.changed.is_connected(_on_settings):
+		Settings.changed.connect(_on_settings)
+	if manual_sticks:
 		if drone != null:
 			drone.set_physics_process(false)
 		var script: Script = load("res://scripts/capture_shots.gd")
 		var shots: Node = script.new()
 		add_child(shots)
 		shots.call("start", self)
+		return
+	if bench:
+		var bench_script: Script = load("res://scripts/bench.gd")
+		add_child(bench_script.new())
 
 func _physics_process(_delta: float) -> void:
 	if drone == null or finished or manual_sticks:
 		return
 	_poll_radio()
+	if bench:
+		drone.set_sticks(0.0, 0.0, 0.0, hover_thr)
+		if not _bench_spooled:
+			drone.spool_motors()
+			_bench_spooled = true
+		return
 	if self_test:
 		_self_test()
 	else:
@@ -77,11 +100,11 @@ func _input(event: InputEvent) -> void:
 		elif key.physical_keycode == KEY_V:
 			_toggle_view()
 		elif key.physical_keycode == KEY_1:
-			_load_preset_path("res://config/whoop_75.json")
+			_select_preset("res://config/whoop_75.json")
 		elif key.physical_keycode == KEY_2:
-			_load_preset_path("res://config/3inch.json")
+			_select_preset("res://config/3inch.json")
 		elif key.physical_keycode == KEY_3:
-			_load_preset_path("res://config/5inch_freestyle.json")
+			_select_preset("res://config/5inch_freestyle.json")
 
 func _self_test() -> void:
 	phase += 1
@@ -126,7 +149,7 @@ func _self_test() -> void:
 		_pass()
 
 func _poll_radio() -> void:
-	var device := _resolve_device()
+	var device := Settings.connected_device()
 	if device < 0:
 		joy_connected = false
 		joy_name = ""
@@ -145,15 +168,16 @@ func _poll_radio() -> void:
 		raw_axes[i] = Input.get_joy_axis(device, i)
 	for i in raw_buttons.size():
 		raw_buttons[i] = 1 if Input.is_joy_button_pressed(device, i) else 0
-	mapped_roll = _shape(Input.get_joy_axis(device, _axis_roll), _invert_roll)
-	mapped_pitch = _shape(Input.get_joy_axis(device, _axis_pitch), _invert_pitch)
-	mapped_yaw = _shape(Input.get_joy_axis(device, _axis_yaw), _invert_yaw)
-	mapped_throttle = _throttle(Input.get_joy_axis(device, _axis_throttle), _invert_throttle)
+	mapped_roll = Settings.map_stick("roll", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_roll", 0))), false)
+	mapped_pitch = Settings.map_stick("pitch", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_pitch", 1))), false)
+	mapped_yaw = Settings.map_stick("yaw", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_yaw", 3))), false)
+	mapped_throttle = Settings.map_stick("throttle", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_throttle", 2))), true)
 
 func _joy_reset() -> void:
 	var down := false
-	if joy_connected and _reset_button >= 0 and _reset_button < raw_buttons.size():
-		down = raw_buttons[_reset_button] == 1
+	var reset_button := int(Settings.get_value("radio", "reset_button", 0))
+	if joy_connected and reset_button >= 0 and reset_button < raw_buttons.size():
+		down = raw_buttons[reset_button] == 1
 	if down and not _reset_held:
 		drone.reset_to_spawn()
 	_reset_held = down
@@ -213,6 +237,10 @@ func _load_preset_path(path: String) -> bool:
 		has_spawn_captured = true
 	else:
 		drone.reset_to_spawn()
+	_preset_path = path
+	if not self_test and not manual_sticks:
+		Settings.apply_rates_to(drone, path)
+		_apply_user_camera()
 	hover_y = drone.get_altitude()
 	hover_thr = drone.get_hover_throttle()
 	print("YardFPV preset=%s hover_throttle=%.4f roll_dps=%.1f pitch_dps=%.1f yaw_dps=%.1f" % [
@@ -263,6 +291,31 @@ func _apply_camera(text: String) -> void:
 	if camera != null:
 		camera.fov = fov
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
+
+func _select_preset(path: String) -> void:
+	Settings.set_value("game", "preset", path)
+	_load_preset_path(path)
+
+func _apply_user_camera() -> void:
+	if drone == null or self_test or manual_sticks:
+		return
+	cam_uptilt = float(Settings.get_value("camera", "uptilt", 35.0))
+	var fov := float(Settings.get_value("camera", "fov", 115.0))
+	var mount := drone.get_node("FpvMount") as Node3D
+	var camera := drone.get_node("FpvMount/FpvCamera") as Camera3D
+	if mount != null:
+		mount.rotation_degrees = Vector3(cam_uptilt, 0, 0)
+	if camera != null:
+		camera.fov = fov
+		camera.keep_aspect = Camera3D.KEEP_WIDTH
+
+func _on_settings(section: String) -> void:
+	if drone == null or self_test or manual_sticks:
+		return
+	if section == "camera":
+		_apply_user_camera()
+	if section.begins_with("rates"):
+		Settings.apply_rates_to(drone, _preset_path)
 
 func _toggle_view() -> void:
 	_fpv = not _fpv

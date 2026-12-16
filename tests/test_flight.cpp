@@ -461,6 +461,17 @@ void test_defaults_match(const yardfpv::DroneParams &loaded) {
 	CHECK(loaded.hover_throttle() > 0.35f && loaded.hover_throttle() < 0.45f);
 }
 
+void test_rate_override() {
+	yardfpv::FlightModel flight;
+	flight.set_params(yardfpv::default_drone_params());
+	const float before = flight.full_stick_rate_dps(0);
+	flight.set_rate_curve(0, 1.f, 0.90f, 0.f);
+	const float after = flight.full_stick_rate_dps(0);
+	std::printf("rate override before=%.1f after=%.1f\n", before, after);
+	CHECK(after > before + 50.f);
+	CHECK_NEAR(after, yardfpv::betaflight_setpoint_dps(1.f, yardfpv::RateCurve{1.f, 0.90f, 0.f, 1998.f}), 0.1f);
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -485,6 +496,7 @@ int main(int argc, char **argv) {
 	test_rate_tracking(params);
 	test_impact(params);
 	test_ordering();
+	test_rate_override();
 
 	if (g_failed != 0) {
 		std::fprintf(stderr, "%d checks failed\n", g_failed);
