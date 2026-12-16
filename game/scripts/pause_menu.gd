@@ -94,9 +94,17 @@ func _resume() -> void:
 	visible = false
 	get_tree().paused = false
 
+func _race_results() -> bool:
+	var race := get_tree().get_first_node_in_group("race")
+	return race != null and bool(race.get("results_open"))
+
 func _restart() -> void:
 	get_tree().paused = false
 	visible = false
+	var race := get_tree().get_first_node_in_group("race")
+	if race != null and str(race.get("track_id")) != "" and race.has_method("restart"):
+		race.call("restart")
+		return
 	if _sim != null and _sim.get("drone") != null:
 		_sim.drone.reset_to_spawn()
 
@@ -129,6 +137,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	if key.physical_keycode == KEY_ESCAPE:
+		if _race_results():
+			return
 		if visible and _settings != null and _settings.visible:
 			_settings.visible = false
 			_root.visible = true
@@ -148,7 +158,7 @@ func _process(_delta: float) -> void:
 		return
 	var button := int(Settings.get_value("radio", "pause_button", 1))
 	var down := Input.is_joy_button_pressed(device, button)
-	if down and not _held:
+	if down and not _held and not _race_results():
 		if visible and (_settings == null or not _settings.visible):
 			_resume()
 		elif not visible:

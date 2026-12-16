@@ -89,3 +89,30 @@ gfx_ssao,Contact shadows,Контактные тени
 gfx_glow,Glow,Свечение
 gfx_fog,Fog,Туман
 gfx_ultra,Ultra,Ультра
+menu_race,Race,Гонка
+race_title,Race,Гонка
+race_laps,Laps,Круги
+race_back_rule,A missed gate does not count. Go back to it.,Пропущенные ворота не считаются. Вернитесь к ним.
+race_restart,Restart,Заново
+race_menu,Main menu,В меню
+race_splits,Splits,Секторы
+race_board,Leaderboard,Таблица
+race_empty,No times yet.,Пока нет времён.
+race_restart_hint,R or the reset switch restarts.,R или тумблер сброса начинает заново.
+osd_lap,LAP,КРУГ
+osd_next,NEXT,СЛЕД
+osd_back,BACK,НАЗАД
+osd_go,GO,СТАРТ
+osd_time,TIME,ВРЕМЯ
+osd_total,TOTAL,ИТОГ
+osd_best,BEST,ЛУЧШИЙ
+course_yard_hall,Through the hall,Через цех
+course_yard_frames,Painted frames,Крашеные рамки
+course_yard_crane,Under the crane,Под краном
+course_yard_stack,Around the chimney,Вокруг трубы
+course_forest_aisle,Between the trees,Между деревьями
+course_forest_shore,Lake shore,Берег озера
+course_forest_rocks,The rocks,Камни
+course_bridge_under,Under the bridge,Под мостом
+course_bridge_deck,Along the deck,По настилу
+course_bridge_banks,The banks,Берега

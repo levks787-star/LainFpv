@@ -90,6 +90,12 @@ func _ready() -> void:
 		var trail_node: Node = trail_capture.new()
 		add_child(trail_node)
 		trail_node.call("start_flight", self)
+	if _has_arg("--race-shot"):
+		var race_capture: Script = load("res://scripts/capture_race.gd")
+		var race_node: Node = race_capture.new()
+		race_node.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(race_node)
+		race_node.call("start")
 
 func _physics_process(_delta: float) -> void:
 	if drone == null or finished or manual_sticks:
@@ -122,7 +128,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
 		if key.physical_keycode == KEY_R:
-			drone.reset_to_spawn()
+			if not _restart_race():
+				drone.reset_to_spawn()
 		elif key.physical_keycode == KEY_V:
 			_toggle_view()
 		elif key.physical_keycode == KEY_1:
@@ -199,13 +206,23 @@ func _poll_radio() -> void:
 	mapped_yaw = Settings.map_stick("yaw", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_yaw", 3))), false)
 	mapped_throttle = Settings.map_stick("throttle", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_throttle", 2))), true)
 
+func _restart_race() -> bool:
+	var race := get_tree().get_first_node_in_group("race")
+	if race == null or str(race.get("track_id")) == "":
+		return false
+	if race.has_method("restart"):
+		race.call("restart")
+		return true
+	return false
+
 func _joy_reset() -> void:
 	var down := false
 	var reset_button := int(Settings.get_value("radio", "reset_button", 0))
 	if joy_connected and reset_button >= 0 and reset_button < raw_buttons.size():
 		down = raw_buttons[reset_button] == 1
 	if down and not _reset_held:
-		drone.reset_to_spawn()
+		if not _restart_race():
+			drone.reset_to_spawn()
 	_reset_held = down
 
 func _resolve_device() -> int:

@@ -18,7 +18,15 @@ func _ready() -> void:
 		add_child(sample)
 		sample.call("start")
 		return
-	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot")):
+	if _has("--race-test"):
+		var race_data = preload("res://scripts/courses.gd")
+		var race_ok: bool = race_data.self_test()
+		print("RACE PASS" if race_ok else "RACE FAIL")
+		get_tree().quit(0 if race_ok else 1)
+		return
+	if not _has("--race-shot"):
+		Settings.set_value("game", "race", "", false)
+	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot")):
 		Stage.attach(self)
 		_fill_lang()
 	if _has("--shots"):
@@ -27,7 +35,11 @@ func _ready() -> void:
 		add_child(capture)
 		capture.call("start", self)
 		return
-	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot"):
+	if _has("--race-shot"):
+		Settings.set_value("game", "map", "yard", false)
+		Settings.set_value("game", "laps", 3, false)
+		Settings.set_value("game", "race", "yard_hall", false)
+	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot"):
 		call_deferred("_go_flight")
 		return
 	if _has("--map-shot"):
@@ -75,6 +87,8 @@ func show_page(page: String) -> void:
 			_drones()
 		"maps":
 			_maps()
+		"race":
+			_race()
 		"settings":
 			_settings()
 	for child in get_children():
@@ -106,9 +120,10 @@ func _home() -> void:
 	var sub := _label(tr("menu_sub"), 18, Vector2(96, 128))
 	sub.modulate = Color(0.7, 0.86, 0.68)
 	var items := [
-		["Fly", "menu_fly", _go_flight],
+		["Fly", "menu_fly", _fly_free],
 		["Drone", "menu_drone", func(): call_deferred("show_page", "drones")],
 		["Map", "menu_map", func(): call_deferred("show_page", "maps")],
+		["Race", "menu_race", func(): call_deferred("show_page", "race")],
 		["Settings", "menu_settings", func(): call_deferred("show_page", "settings")],
 		["Quit", "menu_quit", func(): get_tree().quit()],
 	]
@@ -212,6 +227,55 @@ func _pick_drone(path: String) -> void:
 func _pick_map(id: String) -> void:
 	Settings.set_value("game", "map", id)
 	call_deferred("show_page", "maps")
+
+func _fly_free() -> void:
+	Settings.set_value("game", "race", "", false)
+	_go_flight()
+
+func _race() -> void:
+	var data = preload("res://scripts/courses.gd")
+	_label(tr("race_title"), 40, Vector2(96, 48))
+	var rule := _label(tr("race_back_rule"), 16, Vector2(96, 108))
+	rule.custom_minimum_size = Vector2(720, 44)
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rule.modulate = Color(0.68, 0.84, 0.66)
+	var laps_now := int(Settings.get_value("game", "laps", 3))
+	var previous: Button = null
+	for i in [1, 3, 5]:
+		var mark := "●  " if i == laps_now else ""
+		var button := _action("Laps%d" % i, "%s%s %d" % [mark, tr("race_laps"), i], Vector2(96 + int(i / 2) * 220, 168), Vector2(200, 48), _pick_laps.bind(i))
+		if previous != null:
+			previous.focus_neighbor_right = button.get_path()
+			button.focus_neighbor_left = previous.get_path()
+		previous = button
+	var map_id := str(Settings.get_value("game", "map", "yard"))
+	var tracks: Array = data.for_map(map_id)
+	var above: Button = previous
+	for index in tracks.size():
+		var id := str(tracks[index])
+		var spec: Dictionary = data.track(id)
+		var button := _action("Track%d" % index, tr(str(spec.get("label", ""))), Vector2(96, 240 + index * 64), Vector2(560, 52), _launch_race.bind(id))
+		if above != null:
+			above.focus_neighbor_bottom = button.get_path()
+			button.focus_neighbor_top = above.get_path()
+		above = button
+	var back := _action("Back", tr("menu_back"), Vector2(96, 240 + tracks.size() * 64 + 12), Vector2(280, 50), func(): show_page("home"))
+	if above != null:
+		above.focus_neighbor_bottom = back.get_path()
+		back.focus_neighbor_top = above.get_path()
+	var first := get_node_or_null("Track0") as Button
+	if first != null:
+		first.call_deferred("grab_focus")
+	else:
+		back.call_deferred("grab_focus")
+
+func _pick_laps(count: int) -> void:
+	Settings.set_value("game", "laps", count)
+	call_deferred("show_page", "race")
+
+func _launch_race(id: String) -> void:
+	Settings.set_value("game", "race", id, false)
+	_go_flight()
 
 func _go_flight() -> void:
 	var fade := get_node_or_null("FlightFade") as ColorRect
