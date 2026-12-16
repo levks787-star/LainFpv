@@ -96,6 +96,12 @@ func _ready() -> void:
 		race_node.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(race_node)
 		race_node.call("start")
+	if _arg_value("--chase-shot") != "":
+		var chase_capture: Script = load("res://scripts/capture_chase.gd")
+		var chase_node: Node = chase_capture.new()
+		chase_node.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(chase_node)
+		chase_node.call("start")
 	if _arg_value("--look-shot") != "":
 		var look_capture: Script = load("res://scripts/capture_look.gd")
 		var look_node: Node = look_capture.new()
@@ -140,7 +146,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
 		if key.physical_keycode == KEY_R:
-			if not _restart_race():
+			if not _restart_activity():
 				drone.reset_to_spawn()
 		elif key.physical_keycode == KEY_V:
 			_toggle_view()
@@ -227,13 +233,24 @@ func _restart_race() -> bool:
 		return true
 	return false
 
+func _restart_activity() -> bool:
+	if _restart_race():
+		return true
+	var chase := get_tree().get_first_node_in_group("chase")
+	if chase == null or str(chase.get("route_id")) == "":
+		return false
+	if chase.has_method("restart"):
+		chase.call("restart")
+		return true
+	return false
+
 func _joy_reset() -> void:
 	var down := false
 	var reset_button := int(Settings.get_value("radio", "reset_button", 0))
 	if joy_connected and reset_button >= 0 and reset_button < raw_buttons.size():
 		down = raw_buttons[reset_button] == 1
 	if down and not _reset_held:
-		if not _restart_race():
+		if not _restart_activity():
 			drone.reset_to_spawn()
 	_reset_held = down
 

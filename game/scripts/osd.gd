@@ -203,6 +203,8 @@ func _text(kind: String, el: Dictionary) -> String:
 			return "%s %.1f" % [tr("osd_g"), _g]
 		"race":
 			return _race_text()
+		"chase":
+			return _chase_text()
 		"back":
 			return tr("osd_back")
 		"clock":
@@ -380,6 +382,20 @@ func _drone() -> DroneBody:
 	if tree == null:
 		return null
 	return tree.get_first_node_in_group("drone") as DroneBody
+
+func _chase_text() -> String:
+	var chase := _chase()
+	if chase == null or str(chase.get("route_id")) == "":
+		return ""
+	if chase.has_method("osd_line"):
+		return str(chase.call("osd_line"))
+	return ""
+
+func _chase() -> Node:
+	var tree := get_tree()
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group("chase")
 
 func _race() -> Node:
 	var tree := get_tree()

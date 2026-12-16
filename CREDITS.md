@@ -97,6 +97,9 @@ Kenney, CC0. Атлас `colormap.png` вшит в те GLB, которым он
 - City Kit (Commercial), https://kenney.nl/assets/city-kit-commercial — корпуса зданий: building-a, building-d, building-h, building-k, low-detail-building-a, low-detail-building-c, low-detail-building-e, low-detail-building-wide-a
 - City Kit (Industrial), https://kenney.nl/assets/city-kit-industrial — заводские объёмы: chimney-large, shipping-container-a, shipping-container-b, shipping-container-c, detail-tank, water-tower
 - Survival Kit, https://kenney.nl/assets/survival-kit — стройка и фермы: barrel, box-large, fence-fortified, metal-panel, resource-planks, structure-metal, structure-metal-wall
+- Car Kit, https://kenney.nl/assets/car-kit — низкополигональный футуристический гоночный автомобиль `race-future.glb` (кузов и четыре колеса отдельными узлами) для режима «Слежка». Автор Kenney, лицензия CC0. Файл: `game/assets/cc0/kenney/race-future.glb`.
+
+Детская коляска в том же режиме собрана из простых боксов и цилиндров в `game/scripts/chase_vehicle.gd` (рама, корзина, козырёк, ручка, четыре колеса). Чужой геометрии в ней нет, внутри пусто.
 
 Poly Haven, glTF 1K, CC0, `https://polyhaven.com/a/<slug>`:
 

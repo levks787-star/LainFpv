@@ -61,6 +61,22 @@ static func thud() -> AudioStreamWAV:
 		samples[i] = (sin(phase) * 0.85 + noise * 0.55) * env
 	return _pack(samples, false)
 
+static func engine() -> AudioStreamWAV:
+	return _tone(58.0, [0.62, 0.28, 0.16, 0.08, 0.05], true)
+
+static func boing() -> AudioStreamWAV:
+	var count := int(0.42 * RATE)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var phase := 0.0
+	for i in count:
+		var t := float(i) / float(count)
+		var freq := lerpf(220.0, 90.0, t) + sin(t * TAU * 3.0) * 40.0
+		phase += TAU * freq / float(RATE)
+		var env := sin(t * PI) * exp(-t * 2.4)
+		samples[i] = sin(phase) * env * 0.8
+	return _pack(samples, false)
+
 static func beep() -> AudioStreamWAV:
 	var count := int(0.055 * RATE)
 	var samples := PackedFloat32Array()

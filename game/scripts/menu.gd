@@ -36,11 +36,17 @@ func _ready() -> void:
 		print("OSD PASS" if osd_ok else "OSD FAIL")
 		get_tree().quit(0 if osd_ok else 1)
 		return
+	if _has("--chase-test"):
+		await _run_chase_test()
+		return
 	if not _has("--race-shot"):
 		Settings.set_value("game", "race", "", false)
+	var chase_shot := _arg_value("--chase-shot")
+	if chase_shot == "":
+		Settings.set_value("game", "chase", "", false)
 	var look := _arg_value("--look-shot")
 	var osd_shot := _arg_value("--osd-shot")
-	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != "" or osd_shot != ""):
+	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != "" or osd_shot != "" or chase_shot != ""):
 		Stage.attach(self)
 		_fill_lang()
 	if _has("--shots"):
@@ -67,7 +73,9 @@ func _ready() -> void:
 		Settings.set_value("video", "noise", false, false)
 		Settings.set_value("video", "analog", false, false)
 		Settings.set_value("game", "weather", "day", false)
-	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != "" or osd_shot != "":
+	if chase_shot != "":
+		_apply_chase_shot(chase_shot)
+	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != "" or osd_shot != "" or chase_shot != "":
 		call_deferred("_go_flight")
 		return
 	if _has("--map-shot"):
@@ -117,6 +125,8 @@ func show_page(page: String) -> void:
 			_maps()
 		"race":
 			_race()
+		"chase":
+			_chase()
 		"weather":
 			_weather()
 		"settings":
@@ -155,6 +165,7 @@ func _home() -> void:
 		["Map", "menu_map", func(): call_deferred("show_page", "maps")],
 		["Weather", "menu_weather", func(): call_deferred("show_page", "weather")],
 		["Race", "menu_race", func(): call_deferred("show_page", "race")],
+		["Chase", "menu_chase", func(): call_deferred("show_page", "chase")],
 		["Settings", "menu_settings", func(): call_deferred("show_page", "settings")],
 		["Quit", "menu_quit", func(): get_tree().quit()],
 	]
@@ -290,6 +301,7 @@ func _pick_weather(id: String) -> void:
 
 func _fly_free() -> void:
 	Settings.set_value("game", "race", "", false)
+	Settings.set_value("game", "chase", "", false)
 	_go_flight()
 
 func _race() -> void:
@@ -335,7 +347,162 @@ func _pick_laps(count: int) -> void:
 
 func _launch_race(id: String) -> void:
 	Settings.set_value("game", "race", id, false)
+	Settings.set_value("game", "chase", "", false)
 	_go_flight()
+
+func _chase() -> void:
+	var data = preload("res://scripts/chase_routes.gd")
+	_label(tr("chase_title"), 40, Vector2(96, 40))
+	var rule := _label(tr("chase_rule"), 16, Vector2(96, 96))
+	rule.custom_minimum_size = Vector2(760, 48)
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rule.modulate = Color(0.68, 0.84, 0.66)
+	var kmh_now := int(Settings.get_value("game", "chase_kmh", 80))
+	var previous: Button = null
+	var speeds: Array[int] = [40, 80, 120, 160]
+	for i in speeds.size():
+		var kmh := speeds[i]
+		var mark := "●  " if kmh == kmh_now else ""
+		var button := _action("Speed%d" % kmh, "%s%d %s" % [mark, kmh, tr("chase_kmh")], Vector2(96 + i * 180, 156), Vector2(168, 46), _pick_chase_kmh.bind(kmh))
+		if previous != null:
+			previous.focus_neighbor_right = button.get_path()
+			button.focus_neighbor_left = previous.get_path()
+		previous = button
+	var vehicle_now := str(Settings.get_value("game", "chase_vehicle", "car"))
+	var car_btn := _action("VehicleCar", ("%s" % ("●  " if vehicle_now != "stroller" else "")) + tr("chase_car"), Vector2(96, 216), Vector2(280, 46), _pick_chase_vehicle.bind("car"))
+	var stroller_btn := _action("VehicleStroller", ("%s" % ("●  " if vehicle_now == "stroller" else "")) + tr("chase_stroller"), Vector2(392, 216), Vector2(320, 46), _pick_chase_vehicle.bind("stroller"))
+	car_btn.focus_neighbor_right = stroller_btn.get_path()
+	stroller_btn.focus_neighbor_left = car_btn.get_path()
+	if previous != null:
+		previous.focus_neighbor_bottom = car_btn.get_path()
+		car_btn.focus_neighbor_top = previous.get_path()
+		stroller_btn.focus_neighbor_top = previous.get_path()
+	var map_id := str(Settings.get_value("game", "map", "yard"))
+	var tracks: Array = data.for_map(map_id)
+	var above: Button = car_btn
+	for index in tracks.size():
+		var id := str(tracks[index])
+		var spec: Dictionary = data.spec(id)
+		var button := _action("ChaseTrack%d" % index, tr(str(spec.get("label", ""))), Vector2(96, 280 + index * 60), Vector2(620, 50), _launch_chase.bind(id))
+		above.focus_neighbor_bottom = button.get_path()
+		button.focus_neighbor_top = above.get_path()
+		above = button
+	var back := _action("Back", tr("menu_back"), Vector2(96, 280 + tracks.size() * 60 + 8), Vector2(280, 50), func(): show_page("home"))
+	above.focus_neighbor_bottom = back.get_path()
+	back.focus_neighbor_top = above.get_path()
+	var first := get_node_or_null("ChaseTrack0") as Button
+	if first != null:
+		first.call_deferred("grab_focus")
+	else:
+		back.call_deferred("grab_focus")
+
+func _pick_chase_kmh(kmh: int) -> void:
+	Settings.set_value("game", "chase_kmh", kmh)
+	call_deferred("show_page", "chase")
+
+func _pick_chase_vehicle(kind: String) -> void:
+	Settings.set_value("game", "chase_vehicle", kind)
+	call_deferred("show_page", "chase")
+
+func _launch_chase(id: String) -> void:
+	Settings.set_value("game", "chase", id, false)
+	Settings.set_value("game", "race", "", false)
+	_go_flight()
+
+func _apply_chase_shot(shot: String) -> void:
+	var map_id := "yard"
+	var route := "yard_pad"
+	var vehicle := "car"
+	var kmh := 80
+	if shot == "behind-forest":
+		map_id = "forest"
+		route = "forest_clearing"
+		kmh = 90
+	elif shot == "stroller" or shot == "boom":
+		vehicle = "stroller"
+	Settings.set_value("game", "map", map_id, false)
+	Settings.set_value("game", "chase", route, false)
+	Settings.set_value("game", "chase_vehicle", vehicle, false)
+	Settings.set_value("game", "chase_kmh", kmh, false)
+	Settings.set_value("game", "race", "", false)
+	Settings.set_value("game", "weather", "day", false)
+	Settings.set_value("game", "locale", "ru", false)
+	Settings.set_value("video", "noise", false, false)
+	Settings.set_value("video", "analog", false, false)
+
+func _run_chase_test() -> void:
+	var routes = preload("res://scripts/chase_routes.gd")
+	if not routes.logic_test():
+		get_tree().quit(1)
+		return
+	var maps := {
+		"yard": load("res://scripts/map_yard.gd"),
+		"forest": load("res://scripts/map_forest.gd"),
+		"bridge": load("res://scripts/map_bridge.gd"),
+	}
+	for map_id in ["yard", "forest", "bridge"]:
+		var stage := Node3D.new()
+		stage.name = "ChaseStage"
+		add_child(stage)
+		var env := WorldEnvironment.new()
+		env.name = "WorldEnvironment"
+		env.environment = Environment.new()
+		stage.add_child(env)
+		var sun := DirectionalLight3D.new()
+		sun.name = "Sun"
+		stage.add_child(sun)
+		var holder := Node3D.new()
+		holder.name = "ChaseProbe"
+		stage.add_child(holder)
+		var node := Node3D.new()
+		node.set_script(maps[map_id])
+		holder.add_child(node)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var space := holder.get_world_3d().direct_space_state
+		for route_id in routes.for_map(map_id):
+			if not routes.probe(space, route_id):
+				get_tree().quit(1)
+				return
+		stage.free()
+	if not await _stroller_break_test():
+		get_tree().quit(1)
+		return
+	print("CHASE PASS")
+	get_tree().quit(0)
+
+func _stroller_break_test() -> bool:
+	var holder := Node3D.new()
+	add_child(holder)
+	var script: Script = load("res://scripts/chase_vehicle.gd")
+	var stroller: Node = script.new()
+	holder.add_child(stroller)
+	stroller.call("setup", "yard_pad", "stroller", 80.0)
+	await get_tree().physics_frame
+	stroller.call("notify_hit", stroller.global_position + Vector3(0, 0.2, 1), Vector3(0, 2.2, -1))
+	if int(stroller.get("piece_count")) < 4:
+		print("CHASE FAIL pieces ", stroller.get("piece_count"))
+		return false
+	var car: Node = script.new()
+	holder.add_child(car)
+	car.call("setup", "yard_pad", "car", 80.0)
+	await get_tree().physics_frame
+	if car.get_node_or_null("Pivot/Visual").get_child_count() < 1:
+		print("CHASE FAIL car model")
+		return false
+	car.call("notify_hit", car.global_position, Vector3(1, 0, 0))
+	if int(car.get("piece_count")) != 0 or bool(car.get("broken")):
+		print("CHASE FAIL car broke")
+		return false
+	await get_tree().create_timer(3.25).timeout
+	if not bool(stroller.get("respawned")) or bool(stroller.get("broken")):
+		print("CHASE FAIL respawn")
+		return false
+	var visual := stroller.get_node_or_null("Pivot/Visual") as Node3D
+	if visual == null or not visual.visible:
+		print("CHASE FAIL visual")
+		return false
+	return true
 
 func _go_flight() -> void:
 	var fade := get_node_or_null("FlightFade") as ColorRect

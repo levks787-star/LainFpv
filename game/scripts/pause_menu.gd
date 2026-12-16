@@ -97,7 +97,10 @@ func _resume() -> void:
 
 func _race_results() -> bool:
 	var race := get_tree().get_first_node_in_group("race")
-	return race != null and bool(race.get("results_open"))
+	if race != null and bool(race.get("results_open")):
+		return true
+	var chase := get_tree().get_first_node_in_group("chase")
+	return chase != null and bool(chase.get("results_open"))
 
 func _restart() -> void:
 	get_tree().paused = false
@@ -105,6 +108,10 @@ func _restart() -> void:
 	var race := get_tree().get_first_node_in_group("race")
 	if race != null and str(race.get("track_id")) != "" and race.has_method("restart"):
 		race.call("restart")
+		return
+	var chase := get_tree().get_first_node_in_group("chase")
+	if chase != null and str(chase.get("route_id")) != "" and chase.has_method("restart"):
+		chase.call("restart")
 		return
 	if _sim != null and _sim.get("drone") != null:
 		_sim.drone.reset_to_spawn()

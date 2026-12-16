@@ -91,6 +91,23 @@ gfx_glow,Glow,Свечение
 gfx_fog,Fog,Туман
 gfx_ultra,Ultra,Ультра
 menu_race,Race,Гонка
+menu_chase,Chase,Слежка
+chase_title,Chase,Слежка
+chase_rule,Follow the car and keep it in the middle of the frame, about 3–25 m out.,Держите машину в центре кадра, примерно в 3–25 м.
+chase_kmh,km/h,км/ч
+chase_car,Supercar,Суперкар
+chase_stroller,Stroller,Коляска
+chase_yard_asphalt,Yard asphalt,Асфальт стройки
+chase_yard_pad,Yard pad,Площадка
+chase_forest_clearing,Forest clearing,Поляна
+chase_forest_shore,Forest shore,Берег
+chase_bridge_bank,Embankment,Насыпь
+chase_bridge_deck,Bridge deck,Полотно моста
+chase_best,BEST,ЛУЧШИЙ
+chase_continue,Continue,Дальше
+osd_chase_pct,IN FRAME %d%%,В КАДРЕ %d%%
+osd_chase_dist,%.1f m,%.1f м
+osd_kind_chase,Chase score,Счёт слежки
 race_title,Race,Гонка
 race_laps,Laps,Круги
 race_back_rule,A missed gate does not count. Go back to it.,Пропущенные ворота не считаются. Вернитесь к ним.

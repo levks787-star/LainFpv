@@ -10,7 +10,7 @@ const STEP := 22.0 / 876.0
 const ORDER := [
 	"throttle", "speed", "altitude", "timer", "crashes", "angle", "name",
 	"crosshair", "horizon", "heading", "sticks", "gforce", "rpm", "race",
-	"back", "clock", "fps", "debug", "label", "cava_bars", "cava_wave", "hint",
+	"back", "clock", "fps", "debug", "label", "cava_bars", "cava_wave", "hint", "chase",
 ]
 const THEME_ORDER := ["betaflight", "classic", "amber", "neon", "minimal", "lain"]
 
@@ -266,6 +266,8 @@ static func spec(kind: String) -> Dictionary:
 			return _box(0.78, 0.5, 0.18, 0.28, 14)
 		"race":
 			return _box(0.62, 0.02, 0.34, 0.14, 18)
+		"chase":
+			return _box(0.62, 0.18, 0.34, 0.08, 18)
 		"back":
 			return _box(0.36, 0.58, 0.28, 0.07, 28)
 		"clock":
