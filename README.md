@@ -1,28 +1,40 @@
-# YardFPV
+# LainFpv
 
-Симулятор FPV-квадрокоптера. Сейчас: меню, сохранённые настройки, три фристайл-пресета (75 мм whoop, 3 дюйма и 5 дюймов), три карты, пресеты графики, режим acro, физика на C++ (GDExtension).
+Симулятор FPV-квадрокоптера для Linux. Сейчас: меню, сохранённые настройки, три фристайл-пресета (75 мм whoop, 3 дюйма и 5 дюймов), три карты, пресеты графики, режим acro, физика на C++ (GDExtension). В редакторе Godot проект называется YardFPV.
+
+---
+
+## Команда для установки на Arch
+
+```bash
+git clone https://github.com/levks787-star/LainFpv.git && cd LainFpv && ./install.sh
+```
+
+`install.sh` ставит зависимости через `pacman -S --needed` (git, base-devel, python, scons, pkgconf и Godot 4.8), собирает GDExtension и добавляет команду `lainfpv` в `~/.local/bin` плюс пункт меню приложений. После установки запуск: `lainfpv`.
+
+---
 
 Движок: **Godot 4.8 stable**. Биндинги: **godot-cpp 10.0.1-stable** (тег синхронизирован с Godot 4.8). С 10.x у godot-cpp больше нет веток `4.x`; субмодуль закреплён на коммите тега `10.0.1-stable`, в `.gitmodules` указана ветка `master`. В `SConstruct` передаётся `api_version=4.8`. Не обновляйте субмодуль через `git submodule update --remote`.
 
 ## Установка на Arch Linux
 
-Сборка расширения:
+Те же шаги выполняет `./install.sh`. Вручную, сборка расширения:
 
 ```bash
-sudo pacman -S --needed git scons gcc python pkgconf
+sudo pacman -S --needed git base-devel python scons pkgconf
 ```
 
-`python` — это Python 3. `gcc` даёт `g++`. `clang` по желанию: `sudo pacman -S clang`, затем `scons use_llvm=yes ...`.
+`python` — это Python 3. `base-devel` даёт `g++`. `clang` по желанию: `sudo pacman -S --needed clang`, затем `scons use_llvm=yes ...`.
 
 ### Godot 4.8
 
-На декабрь 2026 в Extra пакет `godot` — это **4.7.2**. Он не загрузит расширение, собранное под API 4.8. Проверка:
+Расширение собрано под API 4.8. Проверка:
 
 ```bash
 godot --version
 ```
 
-Нужна строка, которая начинается с `4.8.stable`. Если пакет Extra уже обновился до 4.8, хватит `sudo pacman -S --needed godot`. Иначе поставьте официальный бинарник:
+Нужна строка, которая начинается с `4.8`. `./install.sh` ставит пакет `extra/godot`, если его версия — 4.8, и иначе скачивает официальный бинарник в `~/.local/opt/lainfpv/godot` (команда `lainfpv` вызывает именно его). Ручная установка того же бинарника:
 
 ```bash
 mkdir -p "$HOME/opt/godot"
@@ -32,14 +44,14 @@ unzip -o /tmp/godot-4.8.zip -d "$HOME/opt/godot"
 chmod +x "$HOME/opt/godot/Godot_v4.8-stable_linux.x86_64"
 ```
 
-Дальше в командах `godot` — это этот файл (добавьте каталог в `PATH` или вызывайте по полному пути). Альтернатива из AUR: пакет `godot-bin` (конфликтует с `extra/godot`).
+Дальше в командах `godot` — этот файл, если пакет Extra ещё не 4.8 (добавьте каталог в `PATH` или вызывайте по полному пути). Альтернатива из AUR: пакет `godot-bin` (конфликтует с `extra/godot`).
 
 ## Сборка
 
 Из корня репозитория:
 
 ```bash
-git clone --recurse-submodules https://origin.cursor.com/git/tav8585/LainFpv.git
+git clone --recurse-submodules https://github.com/levks787-star/LainFpv.git
 cd LainFpv
 git submodule update --init --recursive
 
@@ -61,6 +73,8 @@ scons flight-test
 ```bash
 godot --path game
 ```
+
+Если проект ставили через `./install.sh`, то же самое делает команда `lainfpv` (и пункт LainFpv в меню приложений).
 
 Или откройте `game/project.godot` и нажмите F5. Игра открывается в главном меню.
 
