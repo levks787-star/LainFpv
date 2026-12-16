@@ -40,8 +40,26 @@ set_graphics,Graphics,Графика
 set_language,Language,Язык
 invert,Invert,Инверсия
 deadband,Deadband,Мёртвая зона
-calibrate,Calibrate,Калибровка
-calibrate_hint,Move every stick to both ends then let them spring back to center.,Отклоните все стики до упора и отпустите их в центр.
+calibrate,Radio calibration,Калибровка пульта
+calibrate_hint,Leave the sticks centred then follow the steps. Mouse or the radio both work.,Оставьте стики в центре и идите по шагам. Можно мышью или пультом.
+calib_title,Radio calibration,Калибровка пульта
+calib_center,Step 1. Leave both sticks centred.,Шаг 1. Оставьте оба стика в центре.
+calib_throttle,Step 2. Move throttle up and down.,Шаг 2. Двиньте газ вверх и вниз.
+calib_yaw,Step 3. Move yaw left and right.,Шаг 3. Двиньте рыскание влево и вправо.
+calib_pitch,Step 4. Move pitch forward and back.,Шаг 4. Двиньте тангаж вперёд и назад.
+calib_roll,Step 5. Move roll left and right.,Шаг 5. Двиньте крен влево и вправо.
+calib_circle,Step 6. Circle both sticks to the ends.,Шаг 6. Опишите обоими стиками круги до упора.
+calib_dead,Step 7. Set the deadband.,Шаг 7. Задайте мёртвую зону.
+calib_arm,Step 8. Flip the arm switch.,Шаг 8. Щёлкните тумблер арминга.
+calib_mode,Step 9. Flip the mode or turtle switch.,Шаг 9. Щёлкните тумблер режима.
+calib_done,Check the stick preview then save.,Проверьте предпросмотр стиков и сохраните.
+calib_next,Next,Дальше
+calib_back,Back,Назад
+calib_save,Save,Сохранить
+calib_cancel,Cancel,Отмена
+calib_reset,Reset to default,Сброс
+radio_detected,Radio: %s,Пульт: %s
+render_full,Render the whole map,Рендерить всю карту
 cal_save,Calibration saved,Калибровка записана
 radio_factory,Factory radio,Заводская аппаратура
 rate_rc,RC rate,RC rate

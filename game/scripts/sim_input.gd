@@ -214,15 +214,22 @@ func _poll_radio() -> void:
 		mapped_throttle = 0.0
 		return
 	joy_connected = true
-	joy_name = Input.get_joy_name(device)
+	var radio = load("res://scripts/radio.gd")
+	radio.refresh()
+	device = int(radio.active_index)
+	if device < 0:
+		joy_connected = false
+		joy_name = ""
+		return
+	joy_name = radio.active_name
 	for i in raw_axes.size():
-		raw_axes[i] = Input.get_joy_axis(device, i)
+		raw_axes[i] = radio.raw_axis(device, i)
 	for i in raw_buttons.size():
 		raw_buttons[i] = 1 if Input.is_joy_button_pressed(device, i) else 0
-	mapped_roll = Settings.map_stick("roll", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_roll", 0))), false)
-	mapped_pitch = Settings.map_stick("pitch", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_pitch", 1))), false)
-	mapped_yaw = Settings.map_stick("yaw", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_yaw", 3))), false)
-	mapped_throttle = Settings.map_stick("throttle", Input.get_joy_axis(device, int(Settings.get_value("radio", "axis_throttle", 2))), true)
+	mapped_roll = radio.mapped("roll", device)
+	mapped_pitch = radio.mapped("pitch", device)
+	mapped_yaw = radio.mapped("yaw", device)
+	mapped_throttle = radio.mapped("throttle", device)
 
 func _restart_race() -> bool:
 	var race := get_tree().get_first_node_in_group("race")

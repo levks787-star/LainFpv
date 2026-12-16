@@ -134,6 +134,8 @@ func _emit(kit, xforms: Array, tints: Array, custom: Array, mesh: ArrayMesh, rea
 	mesh_inst.visibility_range_begin_margin = 3.0
 	mesh_inst.visibility_range_end_margin = 4.0
 	mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	mesh_inst.name = "Grass"
+	mesh_inst.set_meta("yard_grass", true)
 	kit.root.add_child(mesh_inst)
 
 func _surface(kit, x: float, z: float) -> float:

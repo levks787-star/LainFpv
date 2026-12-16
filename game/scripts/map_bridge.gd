@@ -15,6 +15,7 @@ func _ready() -> void:
 	creak_points = kit.creak_points
 	walls = kit.walls
 	apply_look(Settings.density_preset() == "ultra")
+	preload("res://scripts/render_policy.gd").refresh(self)
 
 func apply_look(ultra: bool) -> void:
 	if kit != null:

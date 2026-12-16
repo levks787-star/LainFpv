@@ -62,15 +62,9 @@ func map_scene() -> String:
 	return "res://scenes/main.tscn"
 
 func connected_device() -> int:
-	var pads := Input.get_connected_joypads()
-	if pads.is_empty():
-		return -1
-	var wanted := int(get_value("radio", "device", -1))
-	if wanted >= 0 and pads.has(wanted):
-		return wanted
-	if wanted >= 0:
-		return -1
-	return int(pads[0])
+	var radio = load("res://scripts/radio.gd")
+	radio.refresh()
+	return int(radio.active_index)
 
 func map_stick(axis_name: String, raw: float, is_throttle: bool) -> float:
 	var section := "cal_" + axis_name
@@ -282,6 +276,7 @@ func _fill_defaults() -> void:
 	_fill("graphics", "splits", 2)
 	_fill("graphics", "distance", 80.0)
 	_fill("graphics", "sdfgi", false)
+	_fill("graphics", "full_map", true)
 
 func _fill(section: String, key: String, value) -> void:
 	if not _cfg.has_section_key(section, key):

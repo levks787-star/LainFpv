@@ -123,6 +123,15 @@ func _build_cat() -> void:
 
 func _build_radio() -> void:
 	_heading("set_radio")
+	var detected := Label.new()
+	detected.name = "RadioName"
+	var shown := str(Settings.get_value("radio", "device_name", ""))
+	if shown == "":
+		shown = tr("no_radio")
+	detected.text = tr("radio_detected") % shown
+	detected.add_theme_font_size_override("font_size", 20)
+	_content.add_child(detected)
+	_check("render_full", "graphics", "full_map", true)
 	for axis_name in ["roll", "pitch", "yaw", "throttle"]:
 		_radio_row(axis_name)
 	_slider(tr("deadband"), float(Settings.get_value("radio", "deadband", 0.04)), 0.0, 0.2, 0.005, func(v): Settings.set_value("radio", "deadband", v))
@@ -293,6 +302,7 @@ func _build_graphics() -> void:
 	_check("gfx_glow", "graphics", "glow", true)
 	_check("gfx_fog", "graphics", "fog", true)
 	_check("gfx_vsync", "graphics", "vsync", true)
+	_check("render_full", "graphics", "full_map", true)
 	var cap := int(Settings.get_value("graphics", "fps_cap", 0))
 	_slider(tr("gfx_fps"), float(cap), 0.0, 240.0, 10.0, func(v): Settings.set_value("graphics", "fps_cap", int(v)))
 	var note := Label.new()
@@ -406,14 +416,12 @@ func _label_for(path: String) -> String:
 	return "preset_5inch"
 
 func _start_cal() -> void:
-	if Settings.connected_device() < 0:
-		if _preview != null:
-			_preview.text = tr("no_radio")
+	if get_node_or_null("RadioWizard") != null:
 		return
-	_cal_active = true
-	_cal_left = 5.0
-	_seen_min.clear()
-	_seen_max.clear()
+	var wizard: Node = load("res://scripts/radio_wizard.gd").new()
+	wizard.name = "RadioWizard"
+	add_child(wizard)
+	wizard.saved.connect(func(): call_deferred("rebuild"))
 
 func _process(delta: float) -> void:
 	if _cat != "radio" or _preview == null:

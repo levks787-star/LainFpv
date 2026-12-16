@@ -39,6 +39,18 @@ func _ready() -> void:
 	if _has("--chase-test"):
 		await _run_chase_test()
 		return
+	if _has("--input-test"):
+		var input_ok: bool = load("res://scripts/radio.gd").self_test()
+		print("INPUT PASS" if input_ok else "INPUT FAIL")
+		get_tree().quit(0 if input_ok else 1)
+		return
+	if _has("--render-test"):
+		await _run_render_test()
+		return
+	var calib_shot := _arg_value("--calib-shot")
+	if calib_shot != "":
+		await _calib_shot(calib_shot)
+		return
 	if not _has("--race-shot"):
 		Settings.set_value("game", "race", "", false)
 	var chase_shot := _arg_value("--chase-shot")
@@ -430,6 +442,66 @@ func _apply_chase_shot(shot: String) -> void:
 	Settings.set_value("video", "noise", false, false)
 	Settings.set_value("video", "analog", false, false)
 
+func _run_render_test() -> void:
+	Settings.set_value("graphics", "full_map", true, false)
+	var stage := Node3D.new()
+	stage.name = "RenderStage"
+	add_child(stage)
+	var env := WorldEnvironment.new()
+	env.name = "WorldEnvironment"
+	env.environment = Environment.new()
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	stage.add_child(sun)
+	var holder := Node3D.new()
+	stage.add_child(holder)
+	var node := Node3D.new()
+	node.set_script(load("res://scripts/map_yard.gd"))
+	holder.add_child(node)
+	await get_tree().physics_frame
+	var policy = load("res://scripts/render_policy.gd")
+	policy.refresh(node)
+	var hidden: int = policy.count_distance_culled(node)
+	if hidden != 0:
+		print("RENDER FAIL distance ", hidden)
+		get_tree().quit(1)
+		return
+	Settings.set_value("graphics", "full_map", false, false)
+	policy.refresh(node)
+	var restored: int = policy.count_distance_culled(node)
+	if restored < 1:
+		print("RENDER FAIL toggle")
+		get_tree().quit(1)
+		return
+	print("RENDER PASS")
+	get_tree().quit(0)
+
+func _calib_shot(kind: String) -> void:
+	Settings.set_value("game", "locale", "ru", false)
+	Settings.set_value("graphics", "full_map", true, false)
+	Settings.set_value("radio", "device_name", "Radiomaster Pocket (EdgeTX)", false)
+	if kind == "settings":
+		var panel: Control = load("res://scripts/settings_ui.gd").new()
+		panel.set("_cat", "radio")
+		add_child(panel)
+	else:
+		var wizard: Control = load("res://scripts/radio_wizard.gd").new()
+		add_child(wizard)
+		wizard.call("show_demo", "result" if kind == "result" else "throttle")
+	for _i in 6:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute("/tmp/lainfpv-calib")
+	var image := get_viewport().get_texture().get_image()
+	var path := "/tmp/lainfpv-calib/%s.jpg" % kind
+	if image == null or image.save_jpg(path, 0.86) != OK:
+		print("CALIB SHOT FAIL ", kind)
+		get_tree().quit(1)
+		return
+	print("CALIB SHOT ", path, " ", image.get_width(), "x", image.get_height())
+	get_tree().quit(0)
+
 func _run_chase_test() -> void:
 	var routes = preload("res://scripts/chase_routes.gd")
 	if not routes.logic_test():
@@ -650,6 +722,14 @@ func _process(_delta: float) -> void:
 	_jitter_logo()
 	if _page == "settings":
 		return
+	if DisplayServer.get_name() != "headless":
+		var radio = load("res://scripts/radio.gd")
+		radio.refresh()
+		if radio.offer_wizard and get_node_or_null("RadioWizard") == null:
+			var wizard: Node = load("res://scripts/radio_wizard.gd").new()
+			wizard.name = "RadioWizard"
+			add_child(wizard)
+			radio.offer_wizard = false
 	var device := Settings.connected_device()
 	if device < 0:
 		return

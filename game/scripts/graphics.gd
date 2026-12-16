@@ -98,7 +98,9 @@ static func apply_world() -> void:
 		vp.use_taa = false
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 		vp.msaa_3d = Viewport.MSAA_2X if ultra and forward else Viewport.MSAA_DISABLED
-		vp.use_occlusion_culling = true
+		vp.use_occlusion_culling = not Settings.on("graphics", "full_map", true)
+	var policy = load("res://scripts/render_policy.gd")
 	for node in tree.get_nodes_in_group("map"):
 		if node.has_method("apply_look"):
 			node.call("apply_look", ultra)
+		policy.refresh(node)
