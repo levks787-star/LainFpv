@@ -31,7 +31,7 @@
   "ground_effect_boost": 0.18,
   "restitution": 0.42,
   "physics_hz": 1000,
-  "collision_m": [0.18, 0.05, 0.18],
+  "collision_m": [0.20, 0.05, 0.20],
   "impact": {
     "min_speed_mps": 1.4,
     "spin_per_mps": 1.1,
@@ -53,6 +53,6 @@
   "camera": {
     "uptilt_deg": 30,
     "fov_horizontal_deg": 115,
-    "mount_m": [0.0, 0.02, -0.04]
+    "mount_m": [0.0, 0.02, -0.083]
   }
 }

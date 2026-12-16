@@ -72,3 +72,15 @@ lang_en,English,English
 lang_ru,Russian,Русский
 preview,Preview,Просмотр
 no_radio,No radio,Нет аппаратуры
+map_yard,Abandoned yard,Заброшенная стройка
+map_yard_desc,Frame hall crane and containers,Каркас цех кран и контейнеры
+map_forest,Forest and lake,Лес и озеро
+map_forest_desc,Trees water and fallen trunks,Деревья вода и упавшие стволы
+map_bridge,Old bridge,Старый мост
+map_bridge_desc,Bridge embankment and truss,Мост насыпь и ферма
+gfx_low,Low,Низкое
+gfx_medium,Medium,Среднее
+gfx_high,High,Высокое
+gfx_ssao,Contact shadows,Контактные тени
+gfx_glow,Glow,Свечение
+gfx_fog,Fog,Туман

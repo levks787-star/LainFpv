@@ -1,5 +1,7 @@
 extends Node
 
+const Gfx = preload("res://scripts/graphics.gd")
+
 func setup(sim: Node) -> void:
 	var drone := sim.get_node("../Drone") as DroneBody
 	if drone != null:
@@ -32,6 +34,4 @@ func _on_settings(section: String) -> void:
 		_shadows()
 
 func _shadows() -> void:
-	var sun := get_parent().get_node_or_null("../Sun") as DirectionalLight3D
-	if sun != null:
-		sun.shadow_enabled = Settings.on("graphics", "shadows", true)
+	Gfx.apply_world()

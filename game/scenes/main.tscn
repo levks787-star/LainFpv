@@ -1,6 +1,6 @@
 [gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scripts/test_map.gd" id="1_map"]
+[ext_resource type="Script" path="res://scripts/map_loader.gd" id="1_map"]
 [ext_resource type="Script" path="res://scripts/drone_visual.gd" id="2_vis"]
 [ext_resource type="Script" path="res://scripts/sim_input.gd" id="3_in"]
 [ext_resource type="Script" path="res://scripts/osd.gd" id="4_osd"]

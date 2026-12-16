@@ -4,6 +4,7 @@ extends Node
 signal changed(section: String)
 
 const PATH := "user://settings.cfg"
+const Gfx = preload("res://scripts/graphics.gd")
 var _cfg := ConfigFile.new()
 var reverb: AudioEffectReverb
 
@@ -124,6 +125,20 @@ func set_effects(enabled: bool) -> void:
 		_cfg.set_value("video", key, value)
 	changed.emit("video")
 
+func apply_graphics_preset(id: String) -> void:
+	var presets := {
+		"low": {"scale": 0.75, "shadows": false, "ssao": false, "glow": false, "fog": true, "splits": 1, "distance": 40.0, "sdfgi": false},
+		"medium": {"scale": 1.0, "shadows": true, "ssao": true, "glow": true, "fog": true, "splits": 2, "distance": 80.0, "sdfgi": false},
+		"high": {"scale": 1.0, "shadows": true, "ssao": true, "glow": true, "fog": true, "splits": 4, "distance": 140.0, "sdfgi": true},
+	}
+	var chosen: Dictionary = presets.get(id, presets["medium"])
+	_cfg.set_value("graphics", "preset", id)
+	for key in chosen.keys():
+		_cfg.set_value("graphics", str(key), chosen[key])
+	_cfg.save(PATH)
+	apply_graphics()
+	changed.emit("graphics")
+
 func apply_graphics() -> void:
 	Engine.max_fps = int(get_value("graphics", "fps_cap", 0))
 	if DisplayServer.get_name() == "headless":
@@ -134,6 +149,7 @@ func apply_graphics() -> void:
 	var vsync: bool = bool(get_value("graphics", "vsync", true))
 	var mode := DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	DisplayServer.window_set_vsync_mode(mode)
+	Gfx.apply_world()
 
 func apply_audio() -> void:
 	_bus_volume("Master", float(get_value("audio", "master", 0.8)))
@@ -209,7 +225,7 @@ func _json_list(path: String, key: String) -> Array:
 
 func _fill_defaults() -> void:
 	_fill("game", "preset", "res://config/5inch_freestyle.json")
-	_fill("game", "map", "test")
+	_fill("game", "map", "yard")
 	_fill("game", "locale", "en")
 	_fill("radio", "device", -1)
 	_fill("radio", "axis_roll", 0)
@@ -242,10 +258,17 @@ func _fill_defaults() -> void:
 	_fill("audio", "master", 0.8)
 	_fill("audio", "motors", 0.7)
 	_fill("audio", "ambient", 0.5)
+	_fill("graphics", "preset", "medium")
 	_fill("graphics", "scale", 1.0)
 	_fill("graphics", "shadows", true)
 	_fill("graphics", "vsync", true)
 	_fill("graphics", "fps_cap", 0)
+	_fill("graphics", "ssao", true)
+	_fill("graphics", "glow", true)
+	_fill("graphics", "fog", true)
+	_fill("graphics", "splits", 2)
+	_fill("graphics", "distance", 80.0)
+	_fill("graphics", "sdfgi", false)
 
 func _fill(section: String, key: String, value) -> void:
 	if not _cfg.has_section_key(section, key):

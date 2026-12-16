@@ -3,6 +3,30 @@ extends RefCounted
 static func apply(node: Control) -> void:
 	node.theme = make()
 
+static func react(button: BaseButton) -> void:
+	button.mouse_entered.connect(func(): _pop(button, 1.045))
+	button.mouse_exited.connect(func(): _pop(button, 1.0))
+	button.focus_entered.connect(func(): _pop(button, 1.045))
+	button.focus_exited.connect(func(): _pop(button, 1.0))
+	button.button_down.connect(func(): _pop(button, 0.96))
+	button.button_up.connect(func():
+		var hot := button.is_hovered() or button.has_focus()
+		_pop(button, 1.045 if hot else 1.0)
+	)
+	button.resized.connect(func(): button.pivot_offset = button.size * 0.5)
+
+static func _pop(button: BaseButton, amount: float) -> void:
+	if not is_instance_valid(button):
+		return
+	if button.has_meta("pop"):
+		var existing = button.get_meta("pop")
+		if existing is Tween and (existing as Tween).is_valid():
+			(existing as Tween).kill()
+	button.pivot_offset = button.size * 0.5
+	var tw := button.create_tween()
+	tw.tween_property(button, "scale", Vector2.ONE * amount, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	button.set_meta("pop", tw)
+
 static func make() -> Theme:
 	var theme := Theme.new()
 	var text := Color(0.93, 0.94, 0.95)

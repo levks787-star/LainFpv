@@ -43,6 +43,8 @@ func _init() -> void:
 	process_physics_priority = -10
 
 func _ready() -> void:
+	if _has_arg("--map-test"):
+		return
 	drone = get_node("../Drone") as DroneBody
 	self_test = _wants_self_test()
 	bench = _has_arg("--bench")

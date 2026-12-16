@@ -12,6 +12,7 @@ var _seen_max := {}
 var _content: VBoxContainer
 var _preview: Label
 var _joy_lock := false
+var _warm := false
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -23,7 +24,7 @@ func rebuild() -> void:
 	for child in get_children():
 		child.free()
 	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.08, 0.10)
+	bg.color = Color(0.06, 0.07, 0.09, 0.62)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -55,11 +56,13 @@ func rebuild() -> void:
 		if cat_name == _cat:
 			button.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
 		button.pressed.connect(_select_cat.bind(cat_name))
+		ThemeLib.react(button)
 		side.add_child(button)
 	var back := Button.new()
 	back.text = tr("menu_back")
 	back.focus_mode = Control.FOCUS_ALL
 	back.pressed.connect(func(): closed.emit())
+	ThemeLib.react(back)
 	side.add_child(back)
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(360, 28)
@@ -71,6 +74,11 @@ func rebuild() -> void:
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_content)
 	_build_cat()
+	if _warm:
+		modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_property(self, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_QUAD)
+	_warm = true
 	if side.get_child_count() > 1:
 		var first := side.get_child(1)
 		if first is Control:
@@ -126,6 +134,7 @@ func _build_radio() -> void:
 	var cal := Button.new()
 	cal.text = tr("calibrate")
 	cal.pressed.connect(_start_cal)
+	ThemeLib.react(cal)
 	_content.add_child(cal)
 	var factory := Button.new()
 	factory.text = tr("radio_factory")
@@ -133,6 +142,7 @@ func _build_radio() -> void:
 		Settings.reset_radio()
 		call_deferred("rebuild")
 	)
+	ThemeLib.react(factory)
 	_content.add_child(factory)
 	_preview = Label.new()
 	_preview.text = tr("no_radio")
@@ -198,14 +208,37 @@ func _build_audio() -> void:
 
 func _build_graphics() -> void:
 	_heading("set_graphics")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var current := str(Settings.get_value("graphics", "preset", "medium"))
+	for id in ["low", "medium", "high"]:
+		var button := Button.new()
+		var preset_id: String = str(id)
+		button.name = "Gfx" + preset_id.capitalize()
+		button.text = tr("gfx_" + preset_id)
+		button.focus_mode = Control.FOCUS_ALL
+		button.custom_minimum_size = Vector2(160, 44)
+		if current == preset_id:
+			button.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
+		button.pressed.connect(_on_gfx_preset.bind(preset_id))
+		ThemeLib.react(button)
+		row.add_child(button)
+	_content.add_child(row)
 	_slider(tr("gfx_scale"), float(Settings.get_value("graphics", "scale", 1.0)), 0.5, 1.0, 0.05, func(v): Settings.set_value("graphics", "scale", v))
 	_check("gfx_shadows", "graphics", "shadows", true)
+	_check("gfx_ssao", "graphics", "ssao", true)
+	_check("gfx_glow", "graphics", "glow", true)
+	_check("gfx_fog", "graphics", "fog", true)
 	_check("gfx_vsync", "graphics", "vsync", true)
 	var cap := int(Settings.get_value("graphics", "fps_cap", 0))
 	_slider(tr("gfx_fps"), float(cap), 0.0, 240.0, 10.0, func(v): Settings.set_value("graphics", "fps_cap", int(v)))
 	var note := Label.new()
 	note.text = tr("gfx_fps_off")
 	_content.add_child(note)
+
+func _on_gfx_preset(id: String) -> void:
+	Settings.apply_graphics_preset(id)
+	call_deferred("rebuild")
 
 func _build_language() -> void:
 	_heading("set_language")
@@ -215,12 +248,14 @@ func _build_language() -> void:
 		Settings.set_value("game", "locale", "en")
 		call_deferred("rebuild")
 	)
+	ThemeLib.react(en)
 	var ru := Button.new()
 	ru.text = tr("lang_ru")
 	ru.pressed.connect(func():
 		Settings.set_value("game", "locale", "ru")
 		call_deferred("rebuild")
 	)
+	ThemeLib.react(ru)
 	_content.add_child(en)
 	_content.add_child(ru)
 

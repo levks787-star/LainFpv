@@ -1,6 +1,8 @@
 extends Control
 
 const ThemeLib = preload("res://scripts/ui_theme.gd")
+const Stage = preload("res://scripts/menu_stage.gd")
+const ScrimShader = preload("res://shaders/menu_scrim.gdshader")
 
 var _page := "home"
 var _joy_lock := false
@@ -11,14 +13,23 @@ func _ready() -> void:
 	ThemeLib.apply(self)
 	if _has("--settings-test"):
 		return
+	if not (_has("--self-test") or _has("--bench") or _has("--map-test")):
+		Stage.attach(self)
+		_fill_lang()
 	if _has("--shots"):
 		var capture_script: Script = load("res://scripts/capture_ui.gd")
 		var capture: Node = capture_script.new()
 		add_child(capture)
 		capture.call("start", self)
 		return
-	if _has("--self-test") or _has("--bench"):
+	if _has("--self-test") or _has("--bench") or _has("--map-test"):
 		call_deferred("_go_flight")
+		return
+	if _has("--map-shot"):
+		var map_capture: Script = load("res://scripts/capture_ui.gd")
+		var map_node: Node = map_capture.new()
+		add_child(map_node)
+		map_node.call("start_maps", self)
 		return
 	if _has("--menu-test"):
 		_menu_test()
@@ -28,14 +39,17 @@ func _ready() -> void:
 func show_page(page: String) -> void:
 	_page = page
 	for child in get_children():
-		if child.is_in_group("capture"):
+		if child.is_in_group("capture") or child.is_in_group("chrome"):
 			continue
 		child.free()
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.08, 0.10)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	var scrim := ColorRect.new()
+	scrim.name = "Scrim"
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var scrim_mat := ShaderMaterial.new()
+	scrim_mat.shader = ScrimShader
+	scrim.material = scrim_mat
+	add_child(scrim)
 	match page:
 		"home":
 			_home()
@@ -45,6 +59,13 @@ func show_page(page: String) -> void:
 			_maps()
 		"settings":
 			_settings()
+	for child in get_children():
+		if child.is_in_group("capture") or child.is_in_group("chrome"):
+			continue
+		if child is CanvasItem:
+			_animate_in(child)
+	_sync_lang()
+	_raise_chrome()
 
 func _home() -> void:
 	var title := _label("YardFPV", 64, Vector2(96, 64))
@@ -93,20 +114,37 @@ func _drones() -> void:
 
 func _maps() -> void:
 	_label(tr("map_title"), 40, Vector2(96, 56))
-	var current := str(Settings.get_value("game", "map", "test"))
+	var current := str(Settings.get_value("game", "map", "yard"))
 	var index := 0
+	var previous: Button = null
 	for item in Settings.map_list():
 		if typeof(item) != TYPE_DICTIONARY:
 			continue
-		var id := str(item.get("id", "test"))
-		var text := tr(str(item.get("label_key", "map_test")))
+		var id := str(item.get("id", "yard"))
+		var text := tr(str(item.get("label_key", "map_yard")))
 		if id == current:
 			text = "●  " + text
-		_action("Map%d" % index, text, Vector2(96, 170), Vector2(560, 60), _pick_map.bind(id))
-		var desc := _label(tr("map_test_desc"), 18, Vector2(100, 244))
-		desc.modulate = Color(0.75, 0.76, 0.78)
+		var y := 160 + index * 160
+		var button := _action("Map%d" % index, text, Vector2(96, y), Vector2(640, 56), _pick_map.bind(id))
+		var desc_key := str(item.get("desc_key", ""))
+		if desc_key != "":
+			var desc := _label(tr(desc_key), 18, Vector2(100, y + 64))
+			desc.modulate = Color(0.75, 0.76, 0.78)
+		var preview_path := str(item.get("preview", ""))
+		if preview_path != "" and ResourceLoader.exists(preview_path):
+			var preview := TextureRect.new()
+			preview.texture = load(preview_path)
+			preview.position = Vector2(860, y - 8)
+			preview.size = Vector2(280, 158)
+			preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			add_child(preview)
+		if previous != null:
+			previous.focus_neighbor_bottom = button.get_path()
+			button.focus_neighbor_top = previous.get_path()
+		previous = button
 		index += 1
-	_action("Back", tr("menu_back"), Vector2(96, 320), Vector2(280, 52), func(): show_page("home"))
+	_action("Back", tr("menu_back"), Vector2(96, 160 + index * 160), Vector2(280, 52), func(): show_page("home"))
 
 func _settings() -> void:
 	var panel_script: Script = load("res://scripts/settings_ui.gd")
@@ -124,7 +162,69 @@ func _pick_map(id: String) -> void:
 	call_deferred("show_page", "maps")
 
 func _go_flight() -> void:
-	get_tree().change_scene_to_file(Settings.map_scene())
+	var fade := get_node_or_null("FlightFade") as ColorRect
+	if fade == null:
+		get_tree().change_scene_to_file(Settings.map_scene())
+		return
+	fade.move_to_front()
+	fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.32).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func(): get_tree().change_scene_to_file(Settings.map_scene()))
+
+func _animate_in(node: CanvasItem) -> void:
+	var target_alpha := node.modulate.a
+	node.modulate.a = 0.0
+	var tw := create_tween()
+	tw.set_parallel(true)
+	if node is Control:
+		var control := node as Control
+		var anchored := control.anchor_right > control.anchor_left or control.anchor_bottom > control.anchor_top
+		if not anchored:
+			var target_pos := control.position
+			control.position.x += 36.0
+			tw.tween_property(control, "position", target_pos, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "modulate:a", target_alpha, 0.22)
+
+func _fill_lang() -> void:
+	var row := get_node_or_null("LangSwitch") as HBoxContainer
+	if row == null:
+		return
+	for code in ["en", "ru"]:
+		var button := Button.new()
+		button.name = code.to_upper()
+		button.text = code.to_upper()
+		button.custom_minimum_size = Vector2(88, 44)
+		button.focus_mode = Control.FOCUS_ALL
+		var locale_code: String = code
+		button.pressed.connect(_set_lang.bind(locale_code))
+		ThemeLib.react(button)
+		row.add_child(button)
+
+func _set_lang(code: String) -> void:
+	Settings.set_value("game", "locale", code)
+	show_page(_page)
+
+func _sync_lang() -> void:
+	var row := get_node_or_null("LangSwitch")
+	if row == null:
+		return
+	row.visible = _page == "home"
+	var locale := str(Settings.get_value("game", "locale", "en"))
+	for code in ["en", "ru"]:
+		var button := row.get_node_or_null(code.to_upper()) as Button
+		if button == null:
+			continue
+		if locale.begins_with(code):
+			button.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
+		else:
+			button.remove_theme_color_override("font_color")
+	row.move_to_front()
+
+func _raise_chrome() -> void:
+	var fade := get_node_or_null("FlightFade")
+	if fade != null:
+		fade.move_to_front()
 
 func _menu_test() -> void:
 	show_page("home")
@@ -163,6 +263,7 @@ func _action(node_name: String, text: String, pos: Vector2, size: Vector2, on_pr
 	button.size = size
 	button.focus_mode = Control.FOCUS_ALL
 	button.pressed.connect(on_press)
+	ThemeLib.react(button)
 	add_child(button)
 	return button
 

@@ -1,5 +1,25 @@
 {
   "maps": [
-    {"id": "test", "scene": "res://scenes/main.tscn", "label_key": "map_test"}
+    {
+      "id": "yard",
+      "scene": "res://scenes/main.tscn",
+      "label_key": "map_yard",
+      "desc_key": "map_yard_desc",
+      "preview": "res://assets/previews/yard.png"
+    },
+    {
+      "id": "forest",
+      "scene": "res://scenes/main.tscn",
+      "label_key": "map_forest",
+      "desc_key": "map_forest_desc",
+      "preview": "res://assets/previews/forest.png"
+    },
+    {
+      "id": "bridge",
+      "scene": "res://scenes/main.tscn",
+      "label_key": "map_bridge",
+      "desc_key": "map_bridge_desc",
+      "preview": "res://assets/previews/bridge.png"
+    }
   ]
 }
