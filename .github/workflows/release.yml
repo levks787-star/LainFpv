@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y build-essential scons pkg-config python3 unzip curl
+
+      - name: Cache godot-cpp
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot-cpp/bin
+            godot-cpp/gen
+            godot-cpp/src
+          key: godot-cpp-4.8-${{ hashFiles('SConstruct', 'godot-cpp/SConstruct', '.gitmodules') }}
+          restore-keys: |
+            godot-cpp-4.8-
+
+      - name: Build GDExtension release
+        run: scons target=template_release arch=x86_64 -j2
+
+      - name: Install Godot 4.8 and export templates
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o /tmp/godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q -o /tmp/godot.zip -d /tmp/godot
+          curl -fL --retry 3 -o /tmp/templates.tpz \
+            https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          unzip -q -o /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+
+      - name: Export Linux release
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/export
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path game \
+            --export-release "Linux" /tmp/export/LainFpv.x86_64
+          cp game/icon.svg /tmp/export/icon.svg
+          test -x /tmp/export/LainFpv.x86_64
+          tar -C /tmp/export -czf "$GITHUB_WORKSPACE/LainFpv-linux-x86_64.tar.gz" LainFpv.x86_64 icon.svg
+          ls -lh "$GITHUB_WORKSPACE/LainFpv-linux-x86_64.tar.gz"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LainFpv-linux-x86_64.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

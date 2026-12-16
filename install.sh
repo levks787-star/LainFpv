@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
-# Install LainFpv: Arch packages (pacman --needed), Godot 4.8, the C++ GDExtension, and a launcher.
+# Install LainFpv. By default this downloads the latest Linux release.
+# ./install.sh --from-source builds the C++ GDExtension (release, unless --debug).
 # git-lfs is not used; every asset is a normal git blob.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT=""
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+  ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 godot_bin=""
 download_tmp=""
+FROM_SOURCE=0
+DEBUG_BUILD=0
+RELEASE_API="https://api.github.com/repos/levks787-star/LainFpv/releases/latest"
+RELEASE_ASSET="LainFpv-linux-x86_64.tar.gz"
+REPO_URL="https://github.com/levks787-star/LainFpv.git"
 
 die() {
   echo "install.sh: $*" >&2
@@ -60,6 +69,12 @@ arch_godot_depends() {
       exit
     }
   '
+}
+
+install_runtime_packages() {
+  local pkgs=(curl ca-certificates tar xz unzip libglvnd libx11 libxcursor libxinerama libxrandr libxi libxext libxrender alsa-lib libxkbcommon)
+  echo "Ставлю пакеты для запуска: ${pkgs[*]}"
+  need_root pacman -S --needed --noconfirm "${pkgs[@]}"
 }
 
 install_arch_packages() {
@@ -177,12 +192,14 @@ job_count() {
 
 build_extension() {
   local jobs="$1"
-  echo "Собираю GDExtension (template_debug, -j${jobs}). Первая сборка godot-cpp долгая."
-  scons target=template_debug arch=x86_64 -j"$jobs"
+  if [[ "$DEBUG_BUILD" == 1 ]]; then
+    echo "Собираю GDExtension (template_debug, -j${jobs}). Первая сборка godot-cpp долгая."
+    scons target=template_debug arch=x86_64 -j"$jobs"
+    [[ -f "$ROOT/game/bin/libyardfpv.linux.template_debug.x86_64.so" ]] \
+      || die "не собралась debug-библиотека."
+  fi
   echo "Собираю GDExtension (template_release, -j${jobs})."
   scons target=template_release arch=x86_64 -j"$jobs"
-  [[ -f "$ROOT/game/bin/libyardfpv.linux.template_debug.x86_64.so" ]] \
-    || die "не собралась debug-библиотека."
   [[ -f "$ROOT/game/bin/libyardfpv.linux.template_release.x86_64.so" ]] \
     || die "не собралась release-библиотека."
 }
@@ -277,28 +294,127 @@ EOF
   echo "Пункт меню: $desktop"
 }
 
-main() {
+install_binary_launcher() {
+  local game_bin="$1"
+  local icon_src="$2"
+  local bin_dir="$HOME/.local/bin"
+  local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+  local app_dir="$data_home/applications"
+  local icon_dir="$data_home/icons/hicolor/scalable/apps"
+  local launcher="$bin_dir/lainfpv"
+  local desktop="$app_dir/lainfpv.desktop"
+  local icon="$icon_dir/lainfpv.svg"
+  local game_q=""
+  local exec_line=""
+  local icon_line=""
+
+  mkdir -p "$bin_dir" "$app_dir"
+  game_q="$(printf '%q' "$game_bin")"
+  cat > "$launcher" << EOF
+#!/usr/bin/env bash
+set -euo pipefail
+exec $game_q "\$@"
+EOF
+  chmod 755 "$launcher"
+  exec_line="$launcher"
+  if [[ "$launcher" == *[[:space:]]* ]]; then
+    exec_line="\"$launcher\""
+  fi
+  if [[ -f "$icon_src" ]]; then
+    mkdir -p "$icon_dir"
+    install -m 644 "$icon_src" "$icon"
+    icon_line="Icon=$icon"
+  fi
+  cat > "$desktop" << EOF
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=LainFpv
+GenericName=FPV simulator
+Comment=Симулятор FPV-квадрокоптера
+Exec=$exec_line
+${icon_line}
+Terminal=false
+Categories=Game;Simulation;
+Keywords=fpv;drone;quadcopter;simulator;
+StartupNotify=true
+EOF
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$app_dir" >/dev/null 2>&1 || true
+  fi
+  ensure_path_snippet
+  echo "Команда: $launcher"
+  echo "Пункт меню: $desktop"
+}
+
+download_release() {
+  local json=""
+  local url=""
+  local archive=""
+  local dest=""
+  local bin=""
+
+  command -v curl >/dev/null 2>&1 || return 1
+  command -v tar >/dev/null 2>&1 || return 1
+  echo "Ищу последний релиз LainFpv..."
+  if ! json="$(curl -fsSL -H "Accept: application/vnd.github+json" "$RELEASE_API")"; then
+    return 1
+  fi
+  url="$(printf '%s\n' "$json" | awk -F'"' -v asset="$RELEASE_ASSET" '$2 == "browser_download_url" && index($4, asset) { print $4; exit }')"
+  if [[ -z "$url" ]]; then
+    return 1
+  fi
+  echo "Скачиваю $url"
+  download_tmp="$(mktemp -d)"
+  archive="$download_tmp/$RELEASE_ASSET"
+  curl -fL --retry 3 --retry-delay 2 -o "$archive" "$url"
+  dest="$HOME/.local/opt/lainfpv"
+  rm -rf "$dest"
+  mkdir -p "$dest"
+  tar -xzf "$archive" -C "$dest"
+  bin="$(find "$dest" -type f -name 'LainFpv*.x86_64' -print -quit)"
+  if [[ -z "$bin" ]]; then
+    rm -rf "$download_tmp"
+    download_tmp=""
+    return 1
+  fi
+  chmod 755 "$bin"
+  install_binary_launcher "$bin" "$dest/icon.svg"
+  rm -rf "$download_tmp"
+  download_tmp=""
+}
+
+ensure_source_tree() {
+  if [[ -n "$ROOT" && -e "$ROOT/.git" && -f "$ROOT/SConstruct" ]]; then
+    return 0
+  fi
+  local dest="$HOME/.local/src/LainFpv"
+  echo "Клонирую исходники в $dest"
+  if [[ ! -d "$dest/.git" ]]; then
+    git clone --recurse-submodules "$REPO_URL" "$dest"
+  else
+    git -C "$dest" pull --ff-only origin main
+    git -C "$dest" submodule update --init --recursive
+  fi
+  ROOT="$dest"
+}
+
+install_from_source() {
   local jobs=""
-
+  ensure_source_tree
   cd "$ROOT"
-  if [[ "$(uname -m)" != "x86_64" ]]; then
-    die "сборка рассчитана на linux x86_64 (в yardfpv.gdextension нет других архитектур)."
-  fi
   if [[ ! -e "$ROOT/.git" ]]; then
-    die "запускайте скрипт из git-клона: godot-cpp лежит субмодулем."
+    die "godot-cpp лежит субмодулем: нужен git-клон."
   fi
-
   if on_arch_like && command -v pacman >/dev/null 2>&1; then
     install_arch_packages
   elif command -v scons >/dev/null 2>&1 && command -v g++ >/dev/null 2>&1; then
     echo "pacman не найден: это не Arch. Собираю уже установленными scons и g++." >&2
   else
-    die "этот скрипт ставит зависимости через pacman и рассчитан на Arch Linux."
+    die "сборка из исходников на Arch ставит зависимости через pacman."
   fi
-
   command -v scons >/dev/null 2>&1 || die "scons не установлен."
   command -v g++ >/dev/null 2>&1 || die "g++ не установлен."
-
   echo "Забираю субмодуль godot-cpp..."
   git submodule update --init --recursive
   ensure_godot
@@ -307,10 +423,53 @@ main() {
   install_launcher
   import_project
   echo
+  if [[ "$DEBUG_BUILD" == 1 ]]; then
+    echo "Собраны debug и release. Редактор Godot запускается командой lainfpv."
+  else
+    echo "Собрана release-библиотека. Для редактора Godot запустите ./install.sh --debug."
+  fi
   echo "LainFpv установлен. Запуск: lainfpv"
   echo "Если команда не находится, откройте новый терминал: в PATH добавлен ~/.local/bin."
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+main() {
+  local arg=""
+  for arg in "$@"; do
+    case "$arg" in
+      --from-source) FROM_SOURCE=1 ;;
+      --debug) DEBUG_BUILD=1 ; FROM_SOURCE=1 ;;
+      -h | --help)
+        echo "install.sh [--from-source] [--debug]"
+        echo "Без аргументов скачивает последний релиз. --from-source собирает release, --debug ещё и debug."
+        exit 0
+        ;;
+      *)
+        die "неизвестный аргумент: $arg"
+        ;;
+    esac
+  done
+  if [[ "$(uname -m)" != "x86_64" ]]; then
+    die "сборка рассчитана на linux x86_64 (в yardfpv.gdextension нет других архитектур)."
+  fi
+  if [[ "$FROM_SOURCE" == 0 ]]; then
+    if on_arch_like && command -v pacman >/dev/null 2>&1; then
+      install_runtime_packages
+    elif ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+      die "нужны curl и tar, чтобы скачать релиз."
+    else
+      echo "pacman не найден: скачиваю релиз уже установленными curl и tar." >&2
+    fi
+    if download_release; then
+      echo
+      echo "LainFpv установлен из релиза. Запуск: lainfpv"
+      echo "Если команда не находится, откройте новый терминал: в PATH добавлен ~/.local/bin."
+      return 0
+    fi
+    echo "Готового релиза ещё нет или скачать его не удалось. Собираю из исходников (--from-source)."
+  fi
+  install_from_source
+}
+
+if [[ -z "${BASH_SOURCE[0]:-}" || "${BASH_SOURCE[0]}" == "$0" ]]; then
   main "$@"
 fi

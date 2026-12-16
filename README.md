@@ -7,10 +7,18 @@
 ## Команда для установки на Arch
 
 ```bash
-git clone https://github.com/levks787-star/LainFpv.git && cd LainFpv && ./install.sh
+curl -fsSL https://raw.githubusercontent.com/levks787-star/LainFpv/main/install.sh | bash
 ```
 
-`install.sh` ставит зависимости через `pacman -S --needed` (git, base-devel, python, scons, pkgconf и Godot 4.8), собирает GDExtension и добавляет команду `lainfpv` в `~/.local/bin` плюс пункт меню приложений. После установки запуск: `lainfpv`.
+Команда скачивает последний готовый Linux-релиз, распаковывает его в `~/.local/opt/lainfpv` и добавляет `lainfpv` в `~/.local/bin` и пункт меню. Компилятор не нужен. Запуск: `lainfpv`.
+
+Собрать из исходников (release; `--debug` добавляет библиотеку для редактора):
+
+```bash
+git clone https://github.com/levks787-star/LainFpv.git && cd LainFpv && ./install.sh --from-source
+```
+
+Если релиза ещё нет, первая команда сама переходит к сборке из исходников.
 
 ---
 
@@ -18,7 +26,7 @@ git clone https://github.com/levks787-star/LainFpv.git && cd LainFpv && ./instal
 
 ## Установка на Arch Linux
 
-Те же шаги выполняет `./install.sh`. Вручную, сборка расширения:
+Те же шаги выполняет `./install.sh --from-source` (по умолчанию только release; `./install.sh --debug` собирает ещё и debug). Вручную, сборка расширения:
 
 ```bash
 sudo pacman -S --needed git base-devel python scons pkgconf
