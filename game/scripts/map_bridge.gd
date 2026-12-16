@@ -4,15 +4,21 @@ var hum_points: Array[Vector3] = []
 var tree_points: Array[Vector3] = []
 var creak_points: Array[Vector3] = []
 var walls: Array = []
+var kit: MapKit
 
 func _ready() -> void:
 	add_to_group("map")
-	var kit := MapKit.new(self, 2204)
+	kit = MapKit.new(self, 2204)
 	_fill(kit)
 	hum_points = kit.hum_points
 	tree_points = kit.tree_points
 	creak_points = kit.creak_points
 	walls = kit.walls
+	apply_look(str(Settings.get_value("graphics", "preset", "medium")) == "ultra")
+
+func apply_look(ultra: bool) -> void:
+	if kit != null:
+		kit.apply_look(ultra)
 
 func _fill(kit: MapKit) -> void:
 	kit.mood("res://assets/hdri/kloofendal_48d_partly_cloudy_puresky.hdr", Vector3(-48, 140, 0), Color(1.0, 0.95, 0.86), 1.2, Color(0.7, 0.74, 0.78), 1.0)
@@ -56,6 +62,7 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(0, 6, -24))
 	kit.creak_points.append(Vector3(-3, 4, -16))
 	kit.creak_points.append(Vector3(3, 4, -34))
+	kit.edge("bridge", Vector3(0.0, 0.0, -4.0), Vector2(40.0, 44.0), -0.12)
 
 func _span(kit: MapKit) -> void:
 	kit.box(Vector3(0, 3.55, -24), Vector3(7.2, 0.38, 34), "concrete", true, Vector3(0.25, 0, 0), Vector4(0.5, 0.22, 0.06, 0.18), Vector3(0.9, 0.88, 0.84), 0.32)

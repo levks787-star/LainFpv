@@ -20,9 +20,17 @@ var _boxes: Dictionary = {}
 var _grass_mesh: ArrayMesh
 var _leaf_mat: ShaderMaterial
 var _canopy: StandardMaterial3D
+var map_seed := 0
+var _ultra_mats: Dictionary = {}
+var _bounds_center := Vector3.ZERO
+var _bounds_half := Vector2(40, 40)
+var _ground_y := 0.0
+var _card_mesh: ArrayMesh
+var _horizon_mat: StandardMaterial3D
 
 func _init(anchor: Node3D, seed_value: int) -> void:
 	root = anchor
+	map_seed = seed_value
 	rng.seed = seed_value
 	_make_materials()
 
@@ -92,7 +100,11 @@ func jitter(base: Vector3, deg: float) -> Vector3:
 	return base + Vector3(rng.randf_range(-deg, deg), rng.randf_range(-deg, deg), rng.randf_range(-deg, deg))
 
 func ground(pos: Vector3, size: Vector3, mat_name: String, wear: Vector4, uv: float) -> void:
-	box(pos, size, mat_name, true, Vector3.ZERO, wear, Vector3.ONE, uv, true, false)
+	var body := box(pos, size, mat_name, true, Vector3.ZERO, wear, Vector3.ONE, uv, true, false)
+	var mesh_inst := body.get_child(0) as MeshInstance3D
+	if mesh_inst != null:
+		mesh_inst.set_meta("yard_ground", true)
+		mesh_inst.set_instance_shader_parameter("relief", 0.08)
 
 func box(pos: Vector3, size: Vector3, mat_name: String, collide: bool, rot: Vector3, wear: Vector4, tint: Vector3, uv: float, shadow: bool = true, echo: bool = true) -> Node3D:
 	var body: Node3D
@@ -108,6 +120,8 @@ func box(pos: Vector3, size: Vector3, mat_name: String, collide: bool, rot: Vect
 	var mesh_inst := MeshInstance3D.new()
 	mesh_inst.mesh = _box_mesh(size)
 	_paint(mesh_inst, mat_name, wear, tint, uv)
+	mesh_inst.set_meta("yard_size", size)
+	mesh_inst.set_meta("yard_ground", false)
 	if not shadow:
 		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var reach := maxf(size.x, maxf(size.y, size.z))
@@ -149,6 +163,12 @@ func _paint(mesh_inst: MeshInstance3D, mat_name: String, wear: Vector4, tint: Ve
 	mesh_inst.set_instance_shader_parameter("wear", wear)
 	mesh_inst.set_instance_shader_parameter("tint", tint)
 	mesh_inst.set_instance_shader_parameter("uv_scale", uv)
+	mesh_inst.set_instance_shader_parameter("relief", 0.045)
+	mesh_inst.set_instance_shader_parameter("displace", 0.0)
+	mesh_inst.set_meta("yard_mat", mat_name)
+	mesh_inst.set_meta("yard_wear", wear)
+	mesh_inst.set_meta("yard_tint", tint)
+	mesh_inst.set_meta("yard_uv", uv)
 
 func column(pos: Vector3, height: float, radius: float = 0.32) -> void:
 	var body := StaticBody3D.new()
@@ -507,9 +527,15 @@ func _dress_tree(node: Node) -> void:
 			mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			mesh_inst.set_surface_override_material(0, mats["wood"])
-			mesh_inst.set_instance_shader_parameter("wear", Vector4(0.4, 0.18, 0.0, 0.0))
+			var wood_wear := Vector4(0.4, 0.18, 0.0, 0.0)
+			var wood_tint := Vector3(0.75, 0.68, 0.55)
+			mesh_inst.set_instance_shader_parameter("wear", wood_wear)
 			mesh_inst.set_instance_shader_parameter("uv_scale", 0.85)
-			mesh_inst.set_instance_shader_parameter("tint", Vector3(0.75, 0.68, 0.55))
+			mesh_inst.set_instance_shader_parameter("tint", wood_tint)
+			mesh_inst.set_meta("yard_mat", "wood")
+			mesh_inst.set_meta("yard_wear", wood_wear)
+			mesh_inst.set_meta("yard_tint", wood_tint)
+			mesh_inst.set_meta("yard_uv", 0.85)
 	for child in node.get_children():
 		_dress_tree(child)
 
@@ -588,6 +614,10 @@ func pebbles(center: Vector3, radius: float, count: int) -> void:
 	var mesh_inst := MultiMeshInstance3D.new()
 	mesh_inst.multimesh = multi
 	mesh_inst.material_override = mats["gravel"]
+	mesh_inst.set_meta("yard_mat", "gravel")
+	mesh_inst.set_meta("yard_wear", Vector4(0.35, 0.05, 0.0, 0.0))
+	mesh_inst.set_meta("yard_tint", Vector3.ONE)
+	mesh_inst.set_meta("yard_uv", 0.8)
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh_inst.visibility_range_end = 16.0
 	mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
@@ -651,3 +681,330 @@ func fence(from: Vector3, to: Vector3, posts: int) -> void:
 	block.basis = Basis.looking_at(dir.normalized(), Vector3.UP)
 	block.add_child(shape_node)
 	root.add_child(block)
+
+func edge(kind: String, center: Vector3, half: Vector2, ground_y: float) -> void:
+	_bounds_center = center
+	_bounds_half = half
+	_ground_y = ground_y
+	var skirt_mat := "gravel" if kind == "yard" else "forest"
+	box(Vector3(center.x, ground_y - 0.58, center.z), Vector3((half.x + 40.0) * 2.0, 1.0, (half.y + 40.0) * 2.0), skirt_mat, false, Vector3.ZERO, Vector4(0.35, 0.12, 0.0, 0.0), Vector3(0.72, 0.74, 0.68), 0.35, false, false)
+	_boundary(center, half)
+	var near := 110
+	var far := 40
+	if kind == "forest":
+		near = 180
+		far = 60
+	elif kind == "bridge":
+		near = 100
+		far = 36
+	_tree_ring(center, half, near, 2.0, 12.0, ground_y, 0.85, 1.7, Color(0.22, 0.34, 0.16))
+	_tree_ring(center, half, far, 14.0, 28.0, ground_y, 1.3, 2.4, Color(0.1, 0.14, 0.1))
+	if kind == "yard":
+		_silhouettes(center, half, ground_y, 9, "concrete", 8.0, 26.0)
+	elif kind == "bridge":
+		_silhouettes(center, half, ground_y, 7, "plaster", 6.0, 16.0)
+	_scatter_decals(center, half, ground_y)
+
+func apply_look(ultra: bool) -> void:
+	if ultra:
+		_build_ultra()
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		if not node.has_meta("yard_mat"):
+			continue
+		var mat_name := str(node.get_meta("yard_mat"))
+		if ultra and _ultra_mats.has(mat_name):
+			node.material_override = _ultra_mats[mat_name]
+		elif mats.has(mat_name):
+			node.material_override = mats[mat_name]
+		node.set_instance_shader_parameter("wear", node.get_meta("yard_wear"))
+		node.set_instance_shader_parameter("tint", node.get_meta("yard_tint"))
+		var uv := float(node.get_meta("yard_uv"))
+		var broad := false
+		if node.has_meta("yard_ground") and bool(node.get_meta("yard_ground")):
+			broad = true
+		if ultra and broad:
+			uv *= 0.42
+		node.set_instance_shader_parameter("uv_scale", uv)
+		_ground_mesh(node, ultra)
+	_reflection(ultra)
+	_litter(ultra)
+	if not ultra:
+		_ultra_mats.clear()
+
+func _ground_mesh(node: GeometryInstance3D, ultra: bool) -> void:
+	if not node is MeshInstance3D:
+		return
+	var mesh_inst := node as MeshInstance3D
+	if not mesh_inst.has_meta("yard_size"):
+		mesh_inst.set_instance_shader_parameter("displace", 0.0)
+		return
+	var size: Vector3 = mesh_inst.get_meta("yard_size")
+	var ground := false
+	if mesh_inst.has_meta("yard_ground"):
+		ground = bool(mesh_inst.get_meta("yard_ground"))
+	var plane := ultra and ground and size.x >= 14.0 and size.z >= 14.0 and size.y <= 2.5
+	var vis := "box"
+	if mesh_inst.has_meta("yard_vis"):
+		vis = str(mesh_inst.get_meta("yard_vis"))
+	if plane:
+		if vis != "plane":
+			var grid := PlaneMesh.new()
+			grid.size = Vector2(size.x, size.z)
+			var sub := 40 if maxf(size.x, size.z) > 80.0 else 22
+			grid.subdivide_width = sub
+			grid.subdivide_depth = sub
+			mesh_inst.mesh = grid
+			mesh_inst.position.y = size.y * 0.5
+			mesh_inst.set_meta("yard_vis", "plane")
+		mesh_inst.set_instance_shader_parameter("displace", 1.0)
+		mesh_inst.set_instance_shader_parameter("relief", 0.08)
+	else:
+		if vis == "plane":
+			mesh_inst.mesh = _box_mesh(size)
+			mesh_inst.position.y = 0.0
+			mesh_inst.set_meta("yard_vis", "box")
+		mesh_inst.set_instance_shader_parameter("displace", 0.0)
+
+func _build_ultra() -> void:
+	if not _ultra_mats.is_empty():
+		return
+	var path := "res://assets/textures/ultra/sets.json"
+	if not ResourceLoader.exists(path):
+		return
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var catalog: Dictionary = parsed
+	var shader: Shader = load("res://shaders/wear_ultra.gdshader")
+	var detail: Texture = load("res://assets/textures/detail.png")
+	var cats := {
+		"concrete": ["concrete", "tiles"],
+		"blocks": ["concrete", "brick"],
+		"plaster": ["plaster"],
+		"brick": ["brick"],
+		"rust": ["metal"],
+		"paintmetal": ["metal"],
+		"iron": ["metal"],
+		"wood": ["wood", "bark"],
+		"gravel": ["gravel", "sand", "rock"],
+		"asphalt": ["asphalt", "mud"],
+		"forest": ["soil", "litter", "moss"],
+		"grass": ["grass", "moss", "litter"],
+	}
+	for mat_name in cats.keys():
+		var slugs: Array = []
+		for cat in cats[mat_name]:
+			if catalog.has(cat):
+				slugs.append_array(catalog[cat])
+		if slugs.is_empty():
+			continue
+		var pair := _pair(slugs, mat_name)
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		if not _bind_pair(mat, str(pair[0]), str(pair[1])):
+			continue
+		mat.set_shader_parameter("detail_tex", detail)
+		var base: ShaderMaterial = mats[mat_name]
+		mat.set_shader_parameter("metallic", base.get_shader_parameter("metallic"))
+		_ultra_mats[mat_name] = mat
+
+func _pair(slugs: Array, salt: String) -> Array:
+	var n := slugs.size()
+	var h := absi(hash(salt + str(map_seed)))
+	var i := h % n
+	var j := i
+	if n > 1:
+		j = (i + 1 + int(h / n) % (n - 1)) % n
+	return [slugs[i], slugs[j]]
+
+func _bind_pair(mat: ShaderMaterial, stem_a: String, stem_b: String) -> bool:
+	var root_path := "res://assets/textures/ultra/"
+	var maps := ["diff", "nor", "rough", "disp"]
+	var slots := ["albedo", "normal", "rough", "height"]
+	for index in maps.size():
+		var a: String = root_path + stem_a + "_" + str(maps[index]) + ".jpg"
+		var b: String = root_path + stem_b + "_" + str(maps[index]) + ".jpg"
+		if not ResourceLoader.exists(a) or not ResourceLoader.exists(b):
+			return false
+		mat.set_shader_parameter(slots[index] + "_a", load(a))
+		mat.set_shader_parameter(slots[index] + "_b", load(b))
+	return true
+
+func _boundary(center: Vector3, half: Vector2) -> void:
+	_wall(Vector3(center.x + half.x, 50.0, center.z), Vector3(2.0, 100.0, half.y * 2.0))
+	_wall(Vector3(center.x - half.x, 50.0, center.z), Vector3(2.0, 100.0, half.y * 2.0))
+	_wall(Vector3(center.x, 50.0, center.z + half.y), Vector3(half.x * 2.0, 100.0, 2.0))
+	_wall(Vector3(center.x, 50.0, center.z - half.y), Vector3(half.x * 2.0, 100.0, 2.0))
+
+func _wall(pos: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = pos
+	var shape_node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	shape_node.shape = shape
+	body.add_child(shape_node)
+	root.add_child(body)
+
+func _tree_ring(center: Vector3, half: Vector2, count: int, margin_min: float, margin_max: float, y: float, scale_min: float, scale_max: float, tint: Color) -> void:
+	if _card_mesh == null:
+		_card_mesh = _make_cards()
+	if _horizon_mat == null:
+		_horizon_mat = _make_horizon_mat()
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
+	multi.mesh = _card_mesh
+	multi.instance_count = count
+	for i in count:
+		var p := _perimeter(center, half, margin_min, margin_max, y)
+		var s := rng.randf_range(scale_min, scale_max)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(0.75, 1.25), s, s * rng.randf_range(0.75, 1.25)))
+		multi.set_instance_transform(i, Transform3D(basis, p))
+		multi.set_instance_color(i, tint * Color(rng.randf_range(0.7, 1.15), rng.randf_range(0.75, 1.1), rng.randf_range(0.65, 1.0)))
+	var mesh_inst := MultiMeshInstance3D.new()
+	mesh_inst.multimesh = multi
+	mesh_inst.material_override = _horizon_mat
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mesh_inst.visibility_range_end = 260.0
+	mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	root.add_child(mesh_inst)
+
+func _make_horizon_mat() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/textures/leaves.png")
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.42
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+func _make_cards() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_horizon_card(tool, Vector3(1.1, 0, 0))
+	_horizon_card(tool, Vector3(0, 0, 1.1))
+	tool.generate_normals()
+	return tool.commit()
+
+func _horizon_card(tool: SurfaceTool, right: Vector3) -> void:
+	var a := -right
+	var b := right
+	var c := right + Vector3(0, 6.5, 0)
+	var d := -right + Vector3(0, 6.5, 0)
+	tool.set_uv(Vector2(0, 1))
+	tool.add_vertex(a)
+	tool.set_uv(Vector2(1, 1))
+	tool.add_vertex(b)
+	tool.set_uv(Vector2(1, 0))
+	tool.add_vertex(c)
+	tool.set_uv(Vector2(0, 1))
+	tool.add_vertex(a)
+	tool.set_uv(Vector2(1, 0))
+	tool.add_vertex(c)
+	tool.set_uv(Vector2(0, 0))
+	tool.add_vertex(d)
+
+func _perimeter(center: Vector3, half: Vector2, margin_min: float, margin_max: float, y: float) -> Vector3:
+	var side := rng.randi() % 4
+	var along := rng.randf_range(-0.92, 0.92)
+	var margin := rng.randf_range(margin_min, margin_max)
+	if side == 0:
+		return Vector3(center.x + half.x + margin, y, center.z + along * half.y)
+	if side == 1:
+		return Vector3(center.x - half.x - margin, y, center.z + along * half.y)
+	if side == 2:
+		return Vector3(center.x + along * half.x, y, center.z + half.y + margin)
+	return Vector3(center.x + along * half.x, y, center.z - half.y - margin)
+
+func _silhouettes(center: Vector3, half: Vector2, ground_y: float, count: int, mat_name: String, h_min: float, h_max: float) -> void:
+	for i in count:
+		var p := _perimeter(center, half, 18.0, 34.0, ground_y)
+		var h := rng.randf_range(h_min, h_max)
+		var w := rng.randf_range(4.0, 14.0)
+		var d := rng.randf_range(4.0, 12.0)
+		var tint := Vector3(rng.randf_range(0.28, 0.42), rng.randf_range(0.3, 0.44), rng.randf_range(0.32, 0.46))
+		var body := box(p + Vector3(0, h * 0.5, 0), Vector3(w, h, d), mat_name, false, Vector3(0, rng.randf_range(0, 80), 0), Vector4(0.45, 0.08, 0.15, 0.0), tint, 0.3, false, false)
+		var mesh_inst := body.get_child(0) as MeshInstance3D
+		if mesh_inst != null:
+			mesh_inst.remove_meta("yard_mat")
+			var flat := StandardMaterial3D.new()
+			flat.albedo_color = Color(tint.x, tint.y, tint.z)
+			flat.roughness = 1.0
+			mesh_inst.material_override = flat
+
+func _scatter_decals(center: Vector3, half: Vector2, ground_y: float) -> void:
+	var paths := [
+		"res://assets/decals/stain.png",
+		"res://assets/decals/puddle.png",
+		"res://assets/decals/footprints.png",
+	]
+	for i in 8:
+		var p := Vector3(center.x + rng.randf_range(-half.x, half.x) * 0.55, ground_y + 0.07, center.z + rng.randf_range(-half.y, half.y) * 0.55)
+		if Vector2(p.x, p.z).length() < 5.0:
+			continue
+		var span := rng.randf_range(0.8, 2.2)
+		decal(paths[i % paths.size()], p, Vector3(span, 0.4, span * rng.randf_range(0.7, 1.3)), Vector3(-90, rng.randf_range(0, 180), 0))
+
+func _reflection(ultra: bool) -> void:
+	var old := root.get_node_or_null("UltraProbe")
+	if old != null:
+		old.free()
+	if not ultra:
+		return
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		return
+	var probe := ReflectionProbe.new()
+	probe.name = "UltraProbe"
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.intensity = 0.85
+	probe.max_distance = 70.0
+	probe.position = _bounds_center + Vector3(0, 6, 0)
+	probe.size = Vector3(_bounds_half.x * 2.0, 28.0, _bounds_half.y * 2.0)
+	probe.interior = false
+	probe.box_projection = true
+	root.add_child(probe)
+
+func _litter(ultra: bool) -> void:
+	var old := root.get_node_or_null("UltraLitter")
+	if old != null:
+		old.free()
+	if not ultra:
+		return
+	var holder := Node3D.new()
+	holder.name = "UltraLitter"
+	root.add_child(holder)
+	var local := RandomNumberGenerator.new()
+	local.seed = map_seed + 17
+	var mat: Material = mats["gravel"]
+	if _ultra_mats.has("gravel"):
+		mat = _ultra_mats["gravel"]
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	var pebble := SphereMesh.new()
+	pebble.radius = 0.035
+	pebble.height = 0.05
+	pebble.radial_segments = 5
+	pebble.rings = 3
+	multi.mesh = pebble
+	multi.instance_count = 70
+	for i in 70:
+		var p := Vector3(_bounds_center.x + local.randf_range(-_bounds_half.x, _bounds_half.x) * 0.7, _ground_y + 0.03, _bounds_center.z + local.randf_range(-_bounds_half.y, _bounds_half.y) * 0.7)
+		if Vector2(p.x, p.z).length() < 4.0:
+			p.x += 6.0
+		var s := local.randf_range(0.4, 1.8)
+		multi.set_instance_transform(i, Transform3D(Basis(Vector3.UP, local.randf() * TAU).scaled(Vector3(s, local.randf_range(0.35, 0.9), s)), p))
+	var mesh_inst := MultiMeshInstance3D.new()
+	mesh_inst.multimesh = multi
+	mesh_inst.material_override = mat
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_inst.visibility_range_end = 18.0
+	mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	holder.add_child(mesh_inst)

@@ -1,0 +1,93 @@
+{
+  "asphalt": [
+    "ph_asphalt_02",
+    "ac_Asphalt001",
+    "ph_asphalt_04",
+    "ph_worn_asphalt",
+    "ph_asphalt_pit_lane",
+    "ph_asphalt_05"
+  ],
+  "concrete": [
+    "ph_concrete_floor_damaged_01",
+    "ac_Concrete034",
+    "ph_concrete_floor_worn_001",
+    "ph_worn_concrete_floor",
+    "ph_concrete_wall_001",
+    "ph_cracked_concrete_wall"
+  ],
+  "plaster": [
+    "ph_peeling_painted_wall",
+    "ac_Plaster001",
+    "ph_painted_plaster_wall",
+    "ph_worn_mossy_plasterwall"
+  ],
+  "brick": [
+    "ph_brick_wall_02",
+    "ph_worn_brick_wall",
+    "ph_mossy_brick",
+    "ph_brick_wall_04"
+  ],
+  "metal": [
+    "ph_rusty_metal_02",
+    "ph_rusty_metal_04",
+    "ph_rusty_painted_metal",
+    "ph_corrugated_iron",
+    "ph_metal_plate"
+  ],
+  "wood": [
+    "ph_wood_floor_worn",
+    "ac_Wood066",
+    "ph_brown_planks_05"
+  ],
+  "soil": [
+    "ph_forrest_ground_01",
+    "ac_Ground037",
+    "ph_forest_ground_04",
+    "ph_brown_mud_leaves_01",
+    "ph_stony_dirt_path"
+  ],
+  "gravel": [
+    "ph_gravel_ground_01",
+    "ac_Gravel020",
+    "ph_gravel_road",
+    "ph_sandy_gravel",
+    "ph_rocky_gravel"
+  ],
+  "sand": [
+    "ph_coast_sand_01",
+    "ph_sand_01",
+    "ph_sand_02"
+  ],
+  "mud": [
+    "ph_brown_mud",
+    "ac_Ground048",
+    "ph_brown_mud_dry",
+    "ph_red_dirt_mud_01"
+  ],
+  "grass": [
+    "ph_withered_grass",
+    "ac_Grass004"
+  ],
+  "moss": [
+    "ph_mossy_rock",
+    "ac_Moss001"
+  ],
+  "bark": [
+    "ph_bark_brown_01",
+    "ac_Bark001",
+    "ph_bark_willow"
+  ],
+  "litter": [
+    "ph_forest_leaves_02",
+    "ph_forest_leaves_03",
+    "ph_forest_leaves_04"
+  ],
+  "rock": [
+    "ph_rocks_ground_04",
+    "ac_Rock035"
+  ],
+  "tiles": [
+    "ph_concrete_tiles",
+    "ac_Tiles074"
+  ]
+}

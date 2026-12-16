@@ -48,7 +48,7 @@ func _ready() -> void:
 	drone = get_node("../Drone") as DroneBody
 	self_test = _wants_self_test()
 	bench = _has_arg("--bench")
-	if _wants_shots():
+	if _wants_shots() or _wants_compare():
 		manual_sticks = true
 	raw_axes.resize(8)
 	raw_buttons.resize(12)
@@ -67,7 +67,10 @@ func _ready() -> void:
 	if manual_sticks:
 		if drone != null:
 			drone.set_physics_process(false)
-		var script: Script = load("res://scripts/capture_shots.gd")
+		var script_path := "res://scripts/capture_shots.gd"
+		if _wants_compare():
+			script_path = "res://scripts/capture_compare.gd"
+		var script: Script = load(script_path)
 		var shots: Node = script.new()
 		add_child(shots)
 		shots.call("start", self)
@@ -330,6 +333,9 @@ func _toggle_view() -> void:
 
 func _wants_shots() -> bool:
 	return _has_arg("--shots")
+
+func _wants_compare() -> bool:
+	return _has_arg("--compare-shots")
 
 func _wants_self_test() -> bool:
 	return _has_arg("--self-test")

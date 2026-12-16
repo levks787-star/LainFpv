@@ -7,7 +7,7 @@ const MAPS := {
 }
 
 func _ready() -> void:
-	if _has("--self-test") or _has("--shots"):
+	if _has("--self-test") or _has("--shots") or _has("--compare-shots"):
 		_pad()
 	elif _has("--map-test"):
 		_map_test()

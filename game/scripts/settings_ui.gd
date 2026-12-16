@@ -211,13 +211,13 @@ func _build_graphics() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var current := str(Settings.get_value("graphics", "preset", "medium"))
-	for id in ["low", "medium", "high"]:
+	for id in ["low", "medium", "high", "ultra"]:
 		var button := Button.new()
 		var preset_id: String = str(id)
 		button.name = "Gfx" + preset_id.capitalize()
 		button.text = tr("gfx_" + preset_id)
 		button.focus_mode = Control.FOCUS_ALL
-		button.custom_minimum_size = Vector2(160, 44)
+		button.custom_minimum_size = Vector2(148, 44)
 		if current == preset_id:
 			button.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
 		button.pressed.connect(_on_gfx_preset.bind(preset_id))

@@ -4,15 +4,21 @@ var hum_points: Array[Vector3] = []
 var tree_points: Array[Vector3] = []
 var creak_points: Array[Vector3] = []
 var walls: Array = []
+var kit: MapKit
 
 func _ready() -> void:
 	add_to_group("map")
-	var kit := MapKit.new(self, 4102)
+	kit = MapKit.new(self, 4102)
 	_fill(kit)
 	hum_points = kit.hum_points
 	tree_points = kit.tree_points
 	creak_points = kit.creak_points
 	walls = kit.walls
+	apply_look(str(Settings.get_value("graphics", "preset", "medium")) == "ultra")
+
+func apply_look(ultra: bool) -> void:
+	if kit != null:
+		kit.apply_look(ultra)
 
 func _fill(kit: MapKit) -> void:
 	kit.mood("res://assets/hdri/overcast_soil_puresky.hdr", Vector3(-42, -35, 0), Color(1.0, 0.93, 0.82), 1.15, Color(0.62, 0.64, 0.66), 0.85)
@@ -71,6 +77,7 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(-18, 12, -26))
 	kit.creak_points.append(Vector3(8, 5, -30))
 	kit.creak_points.append(Vector3(22, 10, -40))
+	kit.edge("yard", Vector3(0.0, 0.0, -24.0), Vector2(76.0, 88.0), 0.0)
 
 func _frame(kit: MapKit) -> void:
 	for ix in 4:

@@ -130,6 +130,7 @@ func apply_graphics_preset(id: String) -> void:
 		"low": {"scale": 0.75, "shadows": false, "ssao": false, "glow": false, "fog": true, "splits": 1, "distance": 40.0, "sdfgi": false},
 		"medium": {"scale": 1.0, "shadows": true, "ssao": true, "glow": true, "fog": true, "splits": 2, "distance": 80.0, "sdfgi": false},
 		"high": {"scale": 1.0, "shadows": true, "ssao": true, "glow": true, "fog": true, "splits": 4, "distance": 140.0, "sdfgi": true},
+		"ultra": {"scale": 1.0, "shadows": true, "ssao": true, "glow": true, "fog": true, "splits": 4, "distance": 180.0, "sdfgi": true},
 	}
 	var chosen: Dictionary = presets.get(id, presets["medium"])
 	_cfg.set_value("graphics", "preset", id)
