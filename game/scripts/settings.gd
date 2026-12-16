@@ -256,6 +256,7 @@ func _fill_defaults() -> void:
 	_fill("osd", "speed", true)
 	_fill("osd", "angle", true)
 	_fill("osd", "name", true)
+	_fill("osd", "trail", true)
 	_fill("video", "jitter", true)
 	_fill("video", "wobble", true)
 	_fill("video", "shutter", true)

@@ -18,7 +18,7 @@ func _ready() -> void:
 		add_child(sample)
 		sample.call("start")
 		return
-	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots")):
+	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot")):
 		Stage.attach(self)
 		_fill_lang()
 	if _has("--shots"):
@@ -27,7 +27,7 @@ func _ready() -> void:
 		add_child(capture)
 		capture.call("start", self)
 		return
-	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots"):
+	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot"):
 		call_deferred("_go_flight")
 		return
 	if _has("--map-shot"):
@@ -35,6 +35,13 @@ func _ready() -> void:
 		var map_node: Node = map_capture.new()
 		add_child(map_node)
 		map_node.call("start_maps", self)
+		return
+	if _has("--trail-menu"):
+		var trail_capture: Script = load("res://scripts/capture_trail.gd")
+		var trail_node: Node = trail_capture.new()
+		trail_node.add_to_group("capture")
+		add_child(trail_node)
+		trail_node.call("start_menu", self)
 		return
 	if _has("--audio-shot"):
 		var audio_capture: Script = load("res://scripts/capture_menu.gd")

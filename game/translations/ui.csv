@@ -54,6 +54,7 @@ osd_sticks,Stick overlay,Стики
 osd_speed,Speed,Скорость
 osd_angle,Camera angle,Угол камеры
 osd_name,Drone name,Имя дрона
+osd_trail,Flight trail,След полёта
 fx_jitter,Motor vibration,Вибрация моторов
 fx_wobble,Soft mount,Мягкое крепление
 fx_shutter,Rolling shutter,Роллинг шаттер

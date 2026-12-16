@@ -13,6 +13,8 @@ var cam_uptilt := 35.0
 var preset_key := "preset_5inch"
 var manual_sticks := false
 var has_spawn_captured := false
+var trail_shot := false
+var _trail_frame := 0
 
 var raw_axes := PackedFloat32Array()
 var raw_buttons := PackedByteArray()
@@ -48,6 +50,7 @@ func _ready() -> void:
 	drone = get_node("../Drone") as DroneBody
 	self_test = _wants_self_test()
 	bench = _has_arg("--bench")
+	trail_shot = _has_arg("--trail-shot")
 	if _wants_shots() or _wants_compare() or _wants_grass() or _wants_menu_shots():
 		manual_sticks = true
 	raw_axes.resize(8)
@@ -82,6 +85,11 @@ func _ready() -> void:
 	if bench:
 		var bench_script: Script = load("res://scripts/bench.gd")
 		add_child(bench_script.new())
+	if trail_shot:
+		var trail_capture: Script = load("res://scripts/capture_trail.gd")
+		var trail_node: Node = trail_capture.new()
+		add_child(trail_node)
+		trail_node.call("start_flight", self)
 
 func _physics_process(_delta: float) -> void:
 	if drone == null or finished or manual_sticks:
@@ -95,9 +103,18 @@ func _physics_process(_delta: float) -> void:
 		return
 	if self_test:
 		_self_test()
+	elif trail_shot:
+		_trail_sticks()
 	else:
 		_joy_reset()
 		drone.set_sticks(mapped_roll, mapped_pitch, mapped_yaw, mapped_throttle)
+
+func _trail_sticks() -> void:
+	_trail_frame += 1
+	if _trail_frame == 1:
+		drone.spool_motors()
+	var wobble := sin(float(_trail_frame) * 0.07)
+	drone.set_sticks(0.08 * wobble, -0.14, 0.58, clampf(hover_thr + 0.06, 0.0, 1.0))
 
 func _input(event: InputEvent) -> void:
 	if self_test or drone == null or finished:
