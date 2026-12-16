@@ -39,8 +39,8 @@ chmod +x "$HOME/opt/godot/Godot_v4.8-stable_linux.x86_64"
 Из корня репозитория:
 
 ```bash
-git clone --recurse-submodules https://origin.cursor.com/git/tav8585/tmp-baa74e92c92776de.git
-cd tmp-baa74e92c92776de
+git clone --recurse-submodules https://origin.cursor.com/git/tav8585/LainFpv.git
+cd LainFpv
 git submodule update --init --recursive
 
 scons target=template_debug arch=x86_64 -j2
