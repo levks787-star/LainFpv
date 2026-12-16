@@ -3,6 +3,7 @@
 #include "rates.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -136,6 +137,7 @@ void test_fall_and_hover(const yardfpv::DroneParams &params) {
 
 	model.reset({0.f, 2.f, 0.f}, Quat::identity());
 	model.set_sticks(0.f, 0.f, 0.f, params.hover_throttle());
+	model.spool_motors();
 	for (int i = 0; i < 180; ++i) {
 		model.advance(1.f / 60.f);
 	}
@@ -163,6 +165,7 @@ RateWindow track_axis(const yardfpv::DroneParams &params, int axis) {
 	const float stick_pitch = axis == 1 ? 1.f : 0.f;
 	const float stick_yaw = axis == 2 ? 1.f : 0.f;
 	model.set_sticks(stick_roll, stick_pitch, stick_yaw, hover);
+	model.spool_motors();
 
 	const int total = 90;
 	const int tail = 24;
@@ -223,6 +226,200 @@ void test_rate_tracking(const yardfpv::DroneParams &params) {
 	}
 }
 
+yardfpv::DroneParams load_or_die(const std::string &path) {
+	const std::string text = read_file(path);
+	if (text.empty()) {
+		std::fprintf(stderr, "could not read %s\n", path.c_str());
+		std::exit(1);
+	}
+	yardfpv::DroneParams params;
+	std::string error;
+	if (!yardfpv::load_drone_params_json(text, params, error)) {
+		std::fprintf(stderr, "json %s: %s\n", path.c_str(), error.c_str());
+		std::exit(1);
+	}
+	return params;
+}
+
+void test_preset_hover(const yardfpv::DroneParams &params) {
+	using namespace yardfpv;
+	FlightModel model;
+	model.set_params(params);
+	model.reset({0.f, 6.f, 0.f}, Quat::identity());
+	model.set_sticks(0.f, 0.f, 0.f, params.hover_throttle());
+	model.spool_motors();
+	for (int i = 0; i < 180; ++i) {
+		model.advance(1.f / 60.f);
+	}
+	const float dy = std::fabs(model.position().y - 6.f);
+	const float vy = std::fabs(model.velocity().y);
+	std::printf("hover %-16s y=%.4f dy=%.4f vy=%.4f thr=%.4f\n", params.name.c_str(), model.position().y, dy, vy, params.hover_throttle());
+	CHECK(model.position().is_finite());
+	CHECK(dy < 0.08f);
+	CHECK(vy < 0.15f);
+	CHECK(!model.upset());
+}
+
+float measure_top_speed(const yardfpv::DroneParams &params) {
+	using namespace yardfpv;
+	const float thrust = 4.f * params.max_thrust_per_motor;
+	const float weight = params.mass * kGravity;
+	float cos_t = weight / thrust;
+	if (cos_t < 0.2f) {
+		cos_t = 0.2f;
+	}
+	if (cos_t > 0.92f) {
+		cos_t = 0.92f;
+	}
+	const float theta = std::acos(cos_t);
+	const Quat level = Quat::from_rotvec({-theta, 0.f, 0.f});
+	FlightModel model;
+	model.set_params(params);
+	model.reset({0.f, 40.f, 0.f}, level);
+	model.set_sticks(0.f, 0.f, 0.f, 1.f);
+	model.spool_motors();
+	float sum = 0.f;
+	int samples = 0;
+	const int frames = 12 * 60;
+	const int tail = 2 * 60;
+	for (int i = 0; i < frames; ++i) {
+		model.hold_orientation(level);
+		model.advance(1.f / 60.f);
+		if (i >= frames - tail) {
+			const Vec3 v = model.velocity();
+			sum += std::sqrt(v.x * v.x + v.z * v.z);
+			++samples;
+		}
+	}
+	const float speed = sum / static_cast<float>(samples);
+	const float twr = thrust / weight;
+	std::printf("topspeed %-16s v=%.2f m/s twr=%.2f mass=%.3f hover=%.3f\n", params.name.c_str(), speed, twr, params.mass, params.hover_throttle());
+	CHECK(model.velocity().is_finite());
+	CHECK(speed > 5.f);
+	return speed;
+}
+
+float coast_half_time(const yardfpv::DroneParams &params) {
+	using namespace yardfpv;
+	FlightModel model;
+	model.set_params(params);
+	model.reset({0.f, 30.f, 0.f}, Quat::identity());
+	model.set_sticks(0.f, 0.f, 0.f, 0.f);
+	model.set_world_velocity({0.f, 0.f, -16.f});
+	const int limit = 8 * 60;
+	for (int i = 0; i < limit; ++i) {
+		model.hold_orientation(Quat::identity());
+		model.advance(1.f / 60.f);
+		const float speed = std::fabs(model.velocity().z);
+		if (speed < 8.f) {
+			return static_cast<float>(i + 1) / 60.f;
+		}
+	}
+	return 8.f;
+}
+
+struct WashRun {
+	float vy = 0.f;
+	float omega = 0.f;
+};
+
+WashRun run_wash(const yardfpv::DroneParams &params, const yardfpv::Quat &orient, const yardfpv::Vec3 &velocity) {
+	using namespace yardfpv;
+	FlightModel model;
+	model.set_params(params);
+	model.reset({0.f, 50.f, 0.f}, orient);
+	model.set_sticks(0.f, 0.f, 0.f, params.hover_throttle());
+	model.spool_motors();
+	model.set_world_velocity(velocity);
+	float sum = 0.f;
+	int samples = 0;
+	const int frames = 72;
+	const int tail = 30;
+	for (int i = 0; i < frames; ++i) {
+		model.advance(1.f / 60.f);
+		if (i >= frames - tail) {
+			sum += model.angular_velocity().length();
+			++samples;
+		}
+	}
+	WashRun run;
+	run.vy = model.velocity().y;
+	run.omega = sum / static_cast<float>(samples);
+	return run;
+}
+
+void test_prop_wash(const yardfpv::DroneParams &params) {
+	using namespace yardfpv;
+	const WashRun dive = run_wash(params, Quat::identity(), {0.f, -14.f, 0.f});
+	const WashRun climb = run_wash(params, Quat::identity(), {0.f, 14.f, 0.f});
+	const WashRun slide = run_wash(params, Quat::identity(), {16.f, -14.f, 0.f});
+	const Quat pitched = Quat::from_rotvec({-1.15f, 0.f, 0.f});
+	const WashRun nose = run_wash(params, pitched, {0.f, -8.f, -14.f});
+	std::printf(
+			"wash %s dive_w=%.3f climb_w=%.3f slide_w=%.3f nose_w=%.3f dive_vy=%.2f slide_vy=%.2f\n",
+			params.name.c_str(), dive.omega, climb.omega, slide.omega, nose.omega, dive.vy, slide.vy);
+	CHECK(dive.omega > climb.omega * 2.f);
+	CHECK(dive.omega > slide.omega * 2.f);
+	CHECK(dive.omega > nose.omega * 2.f);
+	CHECK(climb.omega < 1.2f);
+	CHECK(dive.vy < slide.vy - 0.4f);
+}
+
+void test_motor_lag(const yardfpv::DroneParams &params) {
+	using namespace yardfpv;
+	FlightModel model;
+	model.set_params(params);
+	model.reset({0.f, 5.f, 0.f}, Quat::identity());
+	model.set_sticks(0.f, 0.f, 0.f, 1.f);
+	model.advance(0.05f);
+	float rpm = 0.f;
+	for (int i = 0; i < 4; ++i) {
+		rpm += model.motor(i);
+	}
+	rpm *= 0.25f;
+	std::printf("spool up rpm=%.3f\n", rpm);
+	CHECK(rpm > 0.35f);
+	CHECK(rpm < 0.75f);
+	model.set_sticks(0.f, 0.f, 0.f, 0.f);
+	model.advance(0.05f);
+	float down = 0.f;
+	for (int i = 0; i < 4; ++i) {
+		down += model.motor(i);
+	}
+	down *= 0.25f;
+	std::printf("spool down rpm=%.3f from %.3f\n", down, rpm);
+	// Spool-down is slower than spool-up, so more RPM remains than a matched tau.
+	CHECK(down > rpm * 0.52f);
+	CHECK(down < rpm * 0.80f);
+}
+
+void test_ordering() {
+	using namespace yardfpv;
+	const DroneParams whoop = load_or_die("game/config/whoop_75.json");
+	const DroneParams inch3 = load_or_die("game/config/3inch.json");
+	const DroneParams inch5 = load_or_die("game/config/5inch_freestyle.json");
+	CHECK(whoop.mass > 0.020f && whoop.mass < 0.030f);
+	CHECK(inch3.mass > whoop.mass);
+	CHECK(inch5.mass > inch3.mass);
+	test_preset_hover(whoop);
+	test_preset_hover(inch3);
+	test_preset_hover(inch5);
+	const float v_whoop = measure_top_speed(whoop);
+	const float v3 = measure_top_speed(inch3);
+	const float v5 = measure_top_speed(inch5);
+	CHECK(v5 > v3 + 3.f);
+	CHECK(v3 > v_whoop + 3.f);
+	const float t_whoop = coast_half_time(whoop);
+	const float t3 = coast_half_time(inch3);
+	const float t5 = coast_half_time(inch5);
+	std::printf("coast half whoop=%.2fs 3in=%.2fs 5in=%.2fs\n", t_whoop, t3, t5);
+	CHECK(t_whoop < t3);
+	CHECK(t3 < t5);
+	test_prop_wash(inch5);
+	test_prop_wash(whoop);
+	test_motor_lag(inch5);
+}
+
 void test_impact(const yardfpv::DroneParams &params) {
 	using namespace yardfpv;
 	FlightModel model;
@@ -256,7 +453,12 @@ void test_defaults_match(const yardfpv::DroneParams &loaded) {
 	CHECK_NEAR(loaded.pid_yaw.kp, defaults.pid_yaw.kp, 1e-5);
 	CHECK_NEAR(loaded.pid_yaw.ki, defaults.pid_yaw.ki, 1e-5);
 	CHECK_NEAR(loaded.physics_hz, 1000.0, 1e-3);
-	CHECK(loaded.hover_throttle() > 0.12f && loaded.hover_throttle() < 0.20f);
+	CHECK_NEAR(loaded.motor_spool_up_s, defaults.motor_spool_up_s, 1e-5);
+	CHECK_NEAR(loaded.drag_vertical, defaults.drag_vertical, 1e-5);
+	CHECK_NEAR(loaded.wash_thrust_loss, defaults.wash_thrust_loss, 1e-5);
+	const float linear = loaded.mass * kGravity / (4.f * loaded.max_thrust_per_motor);
+	CHECK_NEAR(loaded.hover_throttle(), std::sqrt(linear), 1e-5);
+	CHECK(loaded.hover_throttle() > 0.35f && loaded.hover_throttle() < 0.45f);
 }
 
 } // namespace
@@ -282,6 +484,7 @@ int main(int argc, char **argv) {
 	test_fall_and_hover(params);
 	test_rate_tracking(params);
 	test_impact(params);
+	test_ordering();
 
 	if (g_failed != 0) {
 		std::fprintf(stderr, "%d checks failed\n", g_failed);

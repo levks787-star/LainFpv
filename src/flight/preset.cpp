@@ -291,6 +291,19 @@ bool read_pid(const Json &obj, PidGains &dst, std::string &error) {
 	return true;
 }
 
+bool read_opt_num(const Json &obj, const char *key, float &dst, std::string &error) {
+	const Json *v = obj.get(key);
+	if (!v) {
+		return true;
+	}
+	if (v->type != Json::NUM || !is_finite_f(static_cast<float>(v->num))) {
+		error = std::string("bad number ") + key;
+		return false;
+	}
+	dst = static_cast<float>(v->num);
+	return true;
+}
+
 } // namespace
 
 DroneParams default_drone_params() {
@@ -303,8 +316,28 @@ DroneParams default_drone_params() {
 	p.arm_m = 0.078f;
 	p.max_thrust_per_motor = 9.25f;
 	p.yaw_torque_per_newton = 0.015f;
-	p.linear_drag = 0.12f;
+	p.linear_drag = 0.06f;
+	p.drag_forward = 0.012f;
+	p.drag_side = 0.020f;
+	p.drag_vertical = 0.018f;
 	p.angular_drag = 0.004f;
+	p.motor_spool_up_s = 0.065f;
+	p.motor_spool_down_s = 0.095f;
+	p.prop_gyro = 0.0035f;
+	p.wash_min_descent = 3.0f;
+	p.wash_descent_scale = 10.f;
+	p.wash_lateral_max = 7.0f;
+	p.wash_thrust_loss = 0.34f;
+	p.wash_torque = 0.064f;
+	p.wash_freq_hz = 8.0f;
+	p.turbulence_accel = 0.12f;
+	p.turbulence_rate = 0.35f;
+	p.turbulence_tau_s = 0.28f;
+	p.turbulence_hold_s = 0.40f;
+	p.ground_boost_height_m = 1.0f;
+	p.ground_turbulence_gain = 2.5f;
+	p.ground_effect_height_m = 0.60f;
+	p.ground_effect_boost = 0.15f;
 	p.restitution = 0.4f;
 	p.physics_hz = 1000.f;
 	p.impact_min_speed = 2.f;
@@ -369,6 +402,66 @@ bool load_drone_params_json(const std::string &json, DroneParams &out, std::stri
 		return false;
 	}
 	if (!need_num(root, "linear_drag", p.linear_drag, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "drag_forward", p.drag_forward, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "drag_side", p.drag_side, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "drag_vertical", p.drag_vertical, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "motor_spool_up_s", p.motor_spool_up_s, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "motor_spool_down_s", p.motor_spool_down_s, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "prop_gyro", p.prop_gyro, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "wash_min_descent", p.wash_min_descent, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "wash_descent_scale", p.wash_descent_scale, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "wash_lateral_max", p.wash_lateral_max, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "wash_thrust_loss", p.wash_thrust_loss, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "wash_torque", p.wash_torque, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "wash_freq_hz", p.wash_freq_hz, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "turbulence_accel", p.turbulence_accel, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "turbulence_rate", p.turbulence_rate, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "turbulence_tau_s", p.turbulence_tau_s, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "turbulence_hold_s", p.turbulence_hold_s, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "ground_boost_height_m", p.ground_boost_height_m, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "ground_turbulence_gain", p.ground_turbulence_gain, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "ground_effect_height_m", p.ground_effect_height_m, error)) {
+		return false;
+	}
+	if (!read_opt_num(root, "ground_effect_boost", p.ground_effect_boost, error)) {
 		return false;
 	}
 	if (!need_num(root, "angular_drag", p.angular_drag, error)) {
@@ -452,6 +545,18 @@ bool load_drone_params_json(const std::string &json, DroneParams &out, std::stri
 	}
 	if (!(p.restitution >= 0.f && p.restitution <= 1.f)) {
 		error = "restitution must be between 0 and 1";
+		return false;
+	}
+	if (!(p.motor_spool_up_s > 0.f) || !(p.motor_spool_down_s > 0.f)) {
+		error = "motor spool time must be positive";
+		return false;
+	}
+	if (p.drag_forward < 0.f || p.drag_side < 0.f || p.drag_vertical < 0.f || p.linear_drag < 0.f) {
+		error = "drag must be non-negative";
+		return false;
+	}
+	if (p.wash_thrust_loss < 0.f || p.wash_thrust_loss > 0.85f) {
+		error = "wash_thrust_loss must be between 0 and 0.85";
 		return false;
 	}
 

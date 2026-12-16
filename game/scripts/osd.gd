@@ -16,6 +16,7 @@ func _process(_delta: float) -> void:
 		return
 	var drone := _sim.get("drone") as DroneBody
 	var lines: PackedStringArray = []
+	lines.append(tr(str(_sim.preset_key)))
 	if _sim.joy_connected:
 		lines.append(tr("osd_tx") + " " + str(_sim.joy_name))
 	else:

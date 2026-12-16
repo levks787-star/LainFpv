@@ -1,0 +1,58 @@
+{
+  "name": "3inch",
+  "visual": "inch3",
+  "label_key": "preset_3inch",
+  "mass_kg": 0.140,
+  "inertia_kgm2": [0.00016, 0.00023, 0.00014],
+  "arm_m": 0.050,
+  "max_thrust_per_motor_n": 1.80,
+  "yaw_torque_per_newton": 0.013,
+  "linear_drag": 0.025,
+  "drag_forward": 0.006,
+  "drag_side": 0.010,
+  "drag_vertical": 0.008,
+  "angular_drag": 0.0005,
+  "motor_spool_up_s": 0.045,
+  "motor_spool_down_s": 0.065,
+  "prop_gyro": 0.00045,
+  "wash_min_descent": 2.2,
+  "wash_descent_scale": 8.0,
+  "wash_lateral_max": 5.5,
+  "wash_thrust_loss": 0.36,
+  "wash_torque": 0.0056,
+  "wash_freq_hz": 9.0,
+  "turbulence_accel": 0.14,
+  "turbulence_rate": 0.40,
+  "turbulence_tau_s": 0.26,
+  "turbulence_hold_s": 0.36,
+  "ground_boost_height_m": 0.75,
+  "ground_turbulence_gain": 2.4,
+  "ground_effect_height_m": 0.36,
+  "ground_effect_boost": 0.18,
+  "restitution": 0.42,
+  "physics_hz": 1000,
+  "collision_m": [0.18, 0.05, 0.18],
+  "impact": {
+    "min_speed_mps": 1.4,
+    "spin_per_mps": 1.1,
+    "max_spin_rad_s": 15.0,
+    "tumble_s": 0.40,
+    "recover_s": 0.28,
+    "cooldown_s": 0.18
+  },
+  "rates": {
+    "roll":  {"rc_rate": 1.0, "super_rate": 0.70, "expo": 0.05, "limit_dps": 1998},
+    "pitch": {"rc_rate": 1.0, "super_rate": 0.70, "expo": 0.05, "limit_dps": 1998},
+    "yaw":   {"rc_rate": 1.0, "super_rate": 0.65, "expo": 0.0,  "limit_dps": 1998}
+  },
+  "pid": {
+    "roll":  {"kp": 0.05, "ki": 0.40, "kd": 0.0, "i_limit": 0.30},
+    "pitch": {"kp": 0.05, "ki": 0.40, "kd": 0.0, "i_limit": 0.30},
+    "yaw":   {"kp": 0.45, "ki": 2.50, "kd": 0.0, "i_limit": 0.45}
+  },
+  "camera": {
+    "uptilt_deg": 30,
+    "fov_horizontal_deg": 115,
+    "mount_m": [0.0, 0.02, -0.04]
+  }
+}

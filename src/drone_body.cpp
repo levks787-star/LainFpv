@@ -9,6 +9,8 @@ using namespace godot;
 
 void DroneBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_sticks", "roll", "pitch", "yaw", "throttle"), &DroneBody::set_sticks);
+	ClassDB::bind_method(D_METHOD("spool_motors"), &DroneBody::spool_motors);
+	ClassDB::bind_method(D_METHOD("set_flight_velocity", "velocity"), &DroneBody::set_flight_velocity);
 	ClassDB::bind_method(D_METHOD("capture_spawn"), &DroneBody::capture_spawn);
 	ClassDB::bind_method(D_METHOD("reset_to_spawn"), &DroneBody::reset_to_spawn);
 	ClassDB::bind_method(D_METHOD("place", "position"), &DroneBody::place);
@@ -36,6 +38,16 @@ void DroneBody::set_sticks(float roll, float pitch, float yaw, float throttle) {
 	stick_pitch_ = pitch;
 	stick_yaw_ = yaw;
 	stick_throttle_ = throttle;
+	flight_.set_sticks(roll, pitch, yaw, throttle);
+}
+
+void DroneBody::spool_motors() {
+	flight_.set_sticks(stick_roll_, stick_pitch_, stick_yaw_, stick_throttle_);
+	flight_.spool_motors();
+}
+
+void DroneBody::set_flight_velocity(const Vector3 &velocity) {
+	flight_.set_world_velocity(to_vec(velocity));
 }
 
 yardfpv::Vec3 DroneBody::to_vec(const Vector3 &v) {

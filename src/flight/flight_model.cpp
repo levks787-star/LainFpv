@@ -1,5 +1,7 @@
 #include "flight_model.h"
 
+#include <cmath>
+
 namespace yardfpv {
 
 namespace {
@@ -81,12 +83,13 @@ void mix_motors(const DroneParams &params, float throttle, float ux, float uy, f
 	desaturate_motors(motors);
 }
 
-BodyWrench motors_wrench(const DroneParams &params, const float motors[4]) {
+BodyWrench motors_wrench(const DroneParams &params, const float rpm[4]) {
 	Motor layout[4];
 	motor_layout(params, layout);
 	BodyWrench wrench;
 	for (int i = 0; i < 4; ++i) {
-		const float thrust = motors[i] * params.max_thrust_per_motor;
+		const float spun = rpm[i];
+		const float thrust = spun * spun * params.max_thrust_per_motor;
 		wrench.force.y += thrust;
 		// r × F with F = (0, thrust, 0) and r = (x, 0, z).
 		wrench.torque.x += -layout[i].z * thrust;
@@ -134,9 +137,17 @@ void FlightModel::reset(const Vec3 &position, const Quat &orientation) {
 	velocity_ = {};
 	orientation_ = orientation.normalized();
 	omega_ = {};
-	for (float &motor : motors_) {
-		motor = 0.f;
+	for (int i = 0; i < 4; ++i) {
+		motors_[i] = 0.f;
+		rpm_[i] = 0.f;
 	}
+	wash_level_ = 0.f;
+	wash_phase_ = 0.f;
+	gust_timer_ = 0.f;
+	gust_force_ = {};
+	gust_torque_ = {};
+	gust_target_force_ = {};
+	gust_target_torque_ = {};
 	accum_ = 0.f;
 	upset_timer_ = 0.f;
 	impact_cooldown_ = 0.f;
@@ -144,6 +155,19 @@ void FlightModel::reset(const Vec3 &position, const Quat &orientation) {
 	pid_x_.reset();
 	pid_y_.reset();
 	pid_z_.reset();
+}
+
+void FlightModel::spool_motors() {
+	const float cmd = sticks_[3];
+	for (int i = 0; i < 4; ++i) {
+		rpm_[i] = cmd;
+		motors_[i] = cmd;
+	}
+}
+
+void FlightModel::hold_orientation(const Quat &orientation) {
+	orientation_ = orientation.normalized();
+	omega_ = {};
 }
 
 void FlightModel::set_sticks(float roll, float pitch, float yaw, float throttle) {
@@ -197,6 +221,73 @@ float FlightModel::rnd() {
 	return static_cast<float>(rng_ >> 8) * (1.f / 16777216.f);
 }
 
+float FlightModel::wash_target() const {
+	// Own wash only while mostly upright and descending through the column.
+	const Vec3 up = rotate(orientation_, Vec3{0.f, 1.f, 0.f});
+	if (up.y < 0.82f) {
+		return 0.f;
+	}
+	const Vec3 vb = rotate(orientation_.conjugate(), velocity_);
+	const float descent = -vb.y;
+	if (descent <= params_.wash_min_descent) {
+		return 0.f;
+	}
+	const float lat_max = params_.wash_lateral_max;
+	if (!(lat_max > 1.0e-3f)) {
+		return 0.f;
+	}
+	const float lateral = std::sqrt(vb.x * vb.x + vb.z * vb.z);
+	if (lateral >= lat_max) {
+		return 0.f;
+	}
+	const float span = params_.wash_descent_scale > 1.0e-3f ? params_.wash_descent_scale : 1.f;
+	const float ds = clampf((descent - params_.wash_min_descent) / span, 0.f, 1.f);
+	const float ls = 1.f - lateral / lat_max;
+	return ds * ls;
+}
+
+float FlightModel::ground_thrust_scale() const {
+	const float h0 = params_.ground_effect_height_m;
+	if (!(h0 > 0.f) || position_.y < 0.f || position_.y >= h0) {
+		return 1.f;
+	}
+	const Vec3 up = rotate(orientation_, Vec3{0.f, 1.f, 0.f});
+	if (up.y < 0.45f) {
+		return 1.f;
+	}
+	const float t = 1.f - position_.y / h0;
+	return 1.f + params_.ground_effect_boost * t * t;
+}
+
+float FlightModel::turbulence_gain() const {
+	const float h0 = params_.ground_boost_height_m;
+	if (!(h0 > 0.f) || position_.y < 0.f || position_.y >= h0) {
+		return 1.f;
+	}
+	const float t = 1.f - position_.y / h0;
+	return 1.f + (params_.ground_turbulence_gain - 1.f) * t;
+}
+
+void FlightModel::update_gust(float dt) {
+	gust_timer_ -= dt;
+	if (gust_timer_ <= 0.f) {
+		const float hold = params_.turbulence_hold_s > 0.05f ? params_.turbulence_hold_s : 0.05f;
+		gust_timer_ = hold;
+		gust_target_force_ = Vec3{rnd() * 2.f - 1.f, rnd() * 2.f - 1.f, rnd() * 2.f - 1.f};
+		gust_target_torque_ = Vec3{rnd() * 2.f - 1.f, rnd() * 2.f - 1.f, rnd() * 2.f - 1.f};
+	}
+	float tau = params_.turbulence_tau_s;
+	if (tau < 1.0e-3f) {
+		tau = 1.0e-3f;
+	}
+	float a = dt / tau;
+	if (a > 1.f) {
+		a = 1.f;
+	}
+	gust_force_ = gust_force_ + (gust_target_force_ - gust_force_) * a;
+	gust_torque_ = gust_torque_ + (gust_target_torque_ - gust_torque_) * a;
+}
+
 void FlightModel::substep(float dt) {
 	if (upset_timer_ > 0.f) {
 		upset_timer_ -= dt;
@@ -230,10 +321,51 @@ void FlightModel::substep(float dt) {
 	const float ux = pid_x_.step(target.x - omega_.x, dt) * auth;
 	const float uy = pid_y_.step(target.y - omega_.y, dt) * auth;
 	const float uz = pid_z_.step(target.z - omega_.z, dt) * auth;
-	mix_motors(params_, sticks_[3], ux, uy, uz, motors_);
+	float command[4];
+	mix_motors(params_, sticks_[3], ux, uy, uz, command);
+	for (int i = 0; i < 4; ++i) {
+		const float tau = command[i] >= rpm_[i] ? params_.motor_spool_up_s : params_.motor_spool_down_s;
+		float follow = dt / (tau > 1.0e-4f ? tau : 1.0e-4f);
+		if (follow > 1.f) {
+			follow = 1.f;
+		}
+		rpm_[i] += (command[i] - rpm_[i]) * follow;
+		rpm_[i] = clampf(rpm_[i], 0.f, 1.f);
+		motors_[i] = rpm_[i];
+	}
 
-	const BodyWrench wrench = motors_wrench(params_, motors_);
-	const Vec3 force_world = rotate(orientation_, wrench.force) - velocity_ * params_.linear_drag;
+	const float wash_in = wash_target();
+	float wash_follow = dt / 0.12f;
+	if (wash_follow > 1.f) {
+		wash_follow = 1.f;
+	}
+	wash_level_ += (wash_in - wash_level_) * wash_follow;
+	wash_phase_ += dt * params_.wash_freq_hz;
+	if (wash_phase_ > 64.f) {
+		wash_phase_ -= 64.f;
+	}
+
+	float thrust_scale = ground_thrust_scale() * (1.f - params_.wash_thrust_loss * wash_level_);
+	if (thrust_scale < 0.f) {
+		thrust_scale = 0.f;
+	}
+	const float thrust_root = std::sqrt(thrust_scale);
+	float spun[4];
+	for (int i = 0; i < 4; ++i) {
+		spun[i] = rpm_[i] * thrust_root;
+	}
+	const BodyWrench wrench = motors_wrench(params_, spun);
+
+	const Vec3 vb = rotate(orientation_.conjugate(), velocity_);
+	const Vec3 drag_body{
+		-(params_.drag_side * std::fabs(vb.x) + params_.linear_drag) * vb.x,
+		-(params_.drag_vertical * std::fabs(vb.y) + params_.linear_drag) * vb.y,
+		-(params_.drag_forward * std::fabs(vb.z) + params_.linear_drag) * vb.z,
+	};
+	update_gust(dt);
+	const float gust = turbulence_gain();
+	const Vec3 force_world = rotate(orientation_, wrench.force + drag_body) +
+			gust_force_ * (params_.turbulence_accel * params_.mass * gust);
 	Vec3 accel = force_world / params_.mass;
 	accel.y -= kGravity;
 	velocity_ = velocity_ + accel * dt;
@@ -244,6 +376,19 @@ void FlightModel::substep(float dt) {
 	}
 
 	Vec3 torque = wrench.torque - omega_ * params_.angular_drag;
+	Motor layout[4];
+	motor_layout(params_, layout);
+	float ang_mom = 0.f;
+	for (int i = 0; i < 4; ++i) {
+		ang_mom += layout[i].spin * params_.prop_gyro * rpm_[i];
+	}
+	torque = torque - omega_.cross(Vec3{0.f, ang_mom, 0.f});
+	const float wave = wash_phase_ * (2.f * kPi);
+	torque.x += params_.wash_torque * wash_level_ * std::sin(wave);
+	torque.z += params_.wash_torque * wash_level_ * std::cos(wave);
+	torque.x += gust_torque_.x * params_.turbulence_rate * params_.inertia_x * gust;
+	torque.y += gust_torque_.y * params_.turbulence_rate * params_.inertia_y * gust;
+	torque.z += gust_torque_.z * params_.turbulence_rate * params_.inertia_z * gust;
 	const Vec3 inertia_omega{
 		params_.inertia_x * omega_.x,
 		params_.inertia_y * omega_.y,

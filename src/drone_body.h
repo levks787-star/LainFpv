@@ -21,6 +21,8 @@ public:
 	void _physics_process(double delta) override;
 
 	void set_sticks(float roll, float pitch, float yaw, float throttle);
+	void spool_motors();
+	void set_flight_velocity(const Vector3 &velocity);
 	void capture_spawn();
 	void reset_to_spawn();
 	void place(const Vector3 &position);

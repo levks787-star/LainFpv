@@ -7,6 +7,9 @@ var phase := 0
 var hover_y := 0.0
 var hover_thr := 0.0
 var cam_uptilt := 35.0
+var preset_key := "preset_5inch"
+var manual_sticks := false
+var has_spawn_captured := false
 
 var raw_axes := PackedFloat32Array()
 var raw_buttons := PackedByteArray()
@@ -42,30 +45,20 @@ func _ready() -> void:
 	_load_radio()
 	raw_axes.resize(8)
 	raw_buttons.resize(12)
-	var text := FileAccess.get_file_as_string("res://config/5inch_freestyle.json")
-	if drone == null or text.is_empty() or not drone.configure_json(text):
-		var why := "missing drone"
+	if not _load_preset_path("res://config/5inch_freestyle.json") and self_test:
+		_fail("flight config")
+		return
+	if _wants_shots():
+		manual_sticks = true
 		if drone != null:
-			why = drone.get_config_error()
-		push_error("YardFPV flight config: " + why)
-		if self_test:
-			_fail("flight config: " + why)
-			return
-	else:
-		_apply_camera(text)
-	if drone != null:
-		drone.capture_spawn()
-		hover_y = drone.get_altitude()
-		hover_thr = drone.get_hover_throttle()
-		print("YardFPV hover_throttle=%.4f roll_dps=%.1f pitch_dps=%.1f yaw_dps=%.1f" % [
-			hover_thr,
-			drone.get_full_stick_rate_dps(0),
-			drone.get_full_stick_rate_dps(1),
-			drone.get_full_stick_rate_dps(2),
-		])
+			drone.set_physics_process(false)
+		var script: Script = load("res://scripts/capture_shots.gd")
+		var shots: Node = script.new()
+		add_child(shots)
+		shots.call("start", self)
 
 func _physics_process(_delta: float) -> void:
-	if drone == null or finished:
+	if drone == null or finished or manual_sticks:
 		return
 	_poll_radio()
 	if self_test:
@@ -83,11 +76,19 @@ func _input(event: InputEvent) -> void:
 			drone.reset_to_spawn()
 		elif key.physical_keycode == KEY_V:
 			_toggle_view()
+		elif key.physical_keycode == KEY_1:
+			_load_preset_path("res://config/whoop_75.json")
+		elif key.physical_keycode == KEY_2:
+			_load_preset_path("res://config/3inch.json")
+		elif key.physical_keycode == KEY_3:
+			_load_preset_path("res://config/5inch_freestyle.json")
 
 func _self_test() -> void:
 	phase += 1
 	if phase <= 180:
 		drone.set_sticks(0.0, 0.0, 0.0, hover_thr)
+		if phase == 1:
+			drone.spool_motors()
 		if phase == 180:
 			var dy := absf(drone.get_altitude() - hover_y)
 			var vy := absf(drone.get_linear_velocity().y)
@@ -97,6 +98,7 @@ func _self_test() -> void:
 				return
 			drone.place(Vector3(0, 40, 0))
 			drone.set_sticks(1.0, 0.0, 0.0, hover_thr)
+			drone.spool_motors()
 	elif phase < 270:
 		drone.set_sticks(1.0, 0.0, 0.0, hover_thr)
 	elif phase == 270:
@@ -196,6 +198,55 @@ func _load_radio() -> void:
 	_deadband = float(cfg.get_value("stick", "deadband", 0.04))
 	_reset_button = int(cfg.get_value("buttons", "reset", 0))
 
+func _load_preset_path(path: String) -> bool:
+	var text := FileAccess.get_file_as_string(path)
+	if drone == null or text.is_empty() or not drone.configure_json(text):
+		var why := "missing drone"
+		if drone != null and not text.is_empty():
+			why = drone.get_config_error()
+		push_error("YardFPV flight config: " + why)
+		return false
+	_apply_camera(text)
+	_apply_body(text)
+	if not has_spawn_captured:
+		drone.capture_spawn()
+		has_spawn_captured = true
+	else:
+		drone.reset_to_spawn()
+	hover_y = drone.get_altitude()
+	hover_thr = drone.get_hover_throttle()
+	print("YardFPV preset=%s hover_throttle=%.4f roll_dps=%.1f pitch_dps=%.1f yaw_dps=%.1f" % [
+		preset_key,
+		hover_thr,
+		drone.get_full_stick_rate_dps(0),
+		drone.get_full_stick_rate_dps(1),
+		drone.get_full_stick_rate_dps(2),
+	])
+	return true
+
+func _apply_body(text: String) -> void:
+	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	preset_key = str(parsed.get("label_key", "preset_5inch"))
+	var visual := drone.get_node("Visual")
+	if visual != null and visual.has_method("rebuild"):
+		visual.rebuild(str(parsed.get("visual", "inch5")))
+	var size = parsed.get("collision_m", [0.28, 0.07, 0.28])
+	var shape_node := drone.get_node("CollisionShape3D") as CollisionShape3D
+	if shape_node != null and typeof(size) == TYPE_ARRAY and size.size() == 3:
+		var box := shape_node.shape as BoxShape3D
+		if box == null:
+			box = BoxShape3D.new()
+			shape_node.shape = box
+		box.size = Vector3(float(size[0]), float(size[1]), float(size[2]))
+	var camera_cfg = parsed.get("camera", {})
+	if typeof(camera_cfg) == TYPE_DICTIONARY:
+		var mount_pos = camera_cfg.get("mount_m", null)
+		var mount := drone.get_node("FpvMount") as Node3D
+		if mount != null and typeof(mount_pos) == TYPE_ARRAY and mount_pos.size() == 3:
+			mount.position = Vector3(float(mount_pos[0]), float(mount_pos[1]), float(mount_pos[2]))
+
 func _apply_camera(text: String) -> void:
 	var parsed = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
@@ -222,12 +273,18 @@ func _toggle_view() -> void:
 	if chase != null:
 		chase.current = not _fpv
 
+func _wants_shots() -> bool:
+	return _has_arg("--shots")
+
 func _wants_self_test() -> bool:
+	return _has_arg("--self-test")
+
+func _has_arg(flag: String) -> bool:
 	for arg in OS.get_cmdline_user_args():
-		if arg == "--self-test":
+		if arg == flag:
 			return true
 	for arg in OS.get_cmdline_args():
-		if arg == "--self-test":
+		if arg == flag:
 			return true
 	return false
 

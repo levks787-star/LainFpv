@@ -7,4 +7,7 @@ osd_tx,TX,ПДУ
 axis_roll,ROLL,КРЕН
 axis_pitch,PITCH,ТАНГ
 axis_yaw,YAW,РЫСК
-hint,R reset   V camera,R сброс   V камера
+preset_whoop,75mm whoop,75 мм вуп
+preset_3inch,3-inch,3 дюйма
+preset_5inch,5in freestyle,5 дюймов фристайл
+hint,1-3 drone   R reset   V camera,1-3 дрон   R сброс   V камера

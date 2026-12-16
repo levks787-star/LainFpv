@@ -1,14 +1,37 @@
 {
   "name": "5inch_freestyle",
+  "visual": "inch5",
+  "label_key": "preset_5inch",
   "mass_kg": 0.58,
   "inertia_kgm2": [0.0016, 0.0024, 0.0014],
   "arm_m": 0.078,
   "max_thrust_per_motor_n": 9.25,
   "yaw_torque_per_newton": 0.015,
-  "linear_drag": 0.12,
+  "linear_drag": 0.06,
+  "drag_forward": 0.012,
+  "drag_side": 0.020,
+  "drag_vertical": 0.018,
   "angular_drag": 0.004,
+  "motor_spool_up_s": 0.065,
+  "motor_spool_down_s": 0.095,
+  "prop_gyro": 0.0035,
+  "wash_min_descent": 3.0,
+  "wash_descent_scale": 10.0,
+  "wash_lateral_max": 7.0,
+  "wash_thrust_loss": 0.34,
+  "wash_torque": 0.064,
+  "wash_freq_hz": 8.0,
+  "turbulence_accel": 0.12,
+  "turbulence_rate": 0.35,
+  "turbulence_tau_s": 0.28,
+  "turbulence_hold_s": 0.40,
+  "ground_boost_height_m": 1.0,
+  "ground_turbulence_gain": 2.5,
+  "ground_effect_height_m": 0.60,
+  "ground_effect_boost": 0.15,
   "restitution": 0.4,
   "physics_hz": 1000,
+  "collision_m": [0.28, 0.07, 0.28],
   "impact": {
     "min_speed_mps": 2.0,
     "spin_per_mps": 0.9,
@@ -29,6 +52,7 @@
   },
   "camera": {
     "uptilt_deg": 35,
-    "fov_horizontal_deg": 115
+    "fov_horizontal_deg": 115,
+    "mount_m": [0.0, 0.03, -0.06]
   }
 }
