@@ -33,6 +33,29 @@ static func creak() -> AudioStreamWAV:
 		samples[i] = (sin(phase) + 0.28 * sin(phase * 2.4)) * env * 0.65
 	return _pack(samples, false)
 
+static func beep() -> AudioStreamWAV:
+	var count := int(0.055 * RATE)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	for i in count:
+		var t := float(i) / float(RATE)
+		samples[i] = sin(TAU * 988.0 * t) * exp(-t * 46.0) * 0.55
+	return _pack(samples, false)
+
+static func static_burst() -> AudioStreamWAV:
+	var count := int(0.16 * RATE)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19
+	for i in count:
+		var t := float(i) / float(count)
+		var env := sin(t * PI)
+		var noise := rng.randf_range(-1.0, 1.0)
+		var tone := sin(TAU * 140.0 * float(i) / float(RATE))
+		samples[i] = (noise * 0.62 + tone * 0.22) * env * 0.7
+	return _pack(samples, false)
+
 static func click() -> AudioStreamWAV:
 	var count := int(0.045 * RATE)
 	var samples := PackedFloat32Array()

@@ -63,6 +63,8 @@ fx_analog,Analog video,Аналоговое видео
 vol_master,Master,Общая
 vol_motors,Motors,Моторы
 vol_ambient,Ambient,Фон
+vol_ui,Interface,Интерфейс
+menu_nav,Pitch stick or arrows. Reset switch selects.,Стик тангажа или стрелки. Тумблер сброса выбирает.
 gfx_scale,Resolution scale,Масштаб разрешения
 gfx_shadows,Shadows,Тени
 gfx_vsync,VSync,VSync

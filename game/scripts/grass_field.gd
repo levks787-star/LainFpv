@@ -94,7 +94,7 @@ func sow(kit) -> void:
 		_emit(kit, bucket[3], bucket[4], bucket[5], _far_mesh, cfg.far, cfg.near * 0.72, false)
 
 func _preset() -> Dictionary:
-	var name := str(Settings.get_value("graphics", "preset", "medium"))
+	var name := Settings.density_preset()
 	if name == "low":
 		return {"spacing": 4.8, "near": 0.0, "far": 10.0, "shadow": false}
 	if name == "high":

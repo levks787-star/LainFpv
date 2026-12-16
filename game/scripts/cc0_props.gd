@@ -12,7 +12,7 @@ func _init(owner) -> void:
 	kit = owner
 
 func _preset() -> String:
-	return str(Settings.get_value("graphics", "preset", "medium"))
+	return Settings.density_preset()
 
 func detail() -> float:
 	match _preset():

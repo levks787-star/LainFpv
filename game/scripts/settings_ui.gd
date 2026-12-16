@@ -24,7 +24,7 @@ func rebuild() -> void:
 	for child in get_children():
 		child.free()
 	var bg := ColorRect.new()
-	bg.color = Color(0.06, 0.07, 0.09, 0.62)
+	bg.color = Color(0.01, 0.02, 0.015, 0.5)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -53,8 +53,9 @@ func rebuild() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.focus_mode = Control.FOCUS_ALL
 		var cat_name: String = str(item[0])
+		button.set_meta("cat", cat_name)
 		if cat_name == _cat:
-			button.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
+			button.add_theme_color_override("font_color", Color(0.62, 0.95, 0.55))
 		button.pressed.connect(_select_cat.bind(cat_name))
 		ThemeLib.react(button)
 		side.add_child(button)
@@ -79,10 +80,21 @@ func rebuild() -> void:
 		var tw := create_tween()
 		tw.tween_property(self, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_QUAD)
 	_warm = true
-	if side.get_child_count() > 1:
-		var first := side.get_child(1)
-		if first is Control:
-			first.call_deferred("grab_focus")
+	var frame := Control.new()
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.set_script(load("res://scripts/osd_frame.gd"))
+	add_child(frame)
+	var focus_btn: Control = null
+	for child in side.get_children():
+		if child is Button and child.has_meta("cat") and str(child.get_meta("cat")) == _cat:
+			focus_btn = child
+	if focus_btn == null and side.get_child_count() > 1:
+		var fallback := side.get_child(1)
+		if fallback is Control:
+			focus_btn = fallback
+	if focus_btn != null:
+		focus_btn.call_deferred("grab_focus")
 
 func _select_cat(cat: String) -> void:
 	_cat = cat
@@ -205,6 +217,7 @@ func _build_audio() -> void:
 	_slider(tr("vol_master"), float(Settings.get_value("audio", "master", 0.8)), 0.0, 1.0, 0.01, func(v): Settings.set_value("audio", "master", v))
 	_slider(tr("vol_motors"), float(Settings.get_value("audio", "motors", 0.7)), 0.0, 1.0, 0.01, func(v): Settings.set_value("audio", "motors", v))
 	_slider(tr("vol_ambient"), float(Settings.get_value("audio", "ambient", 0.5)), 0.0, 1.0, 0.01, func(v): Settings.set_value("audio", "ambient", v))
+	_slider(tr("vol_ui"), float(Settings.get_value("audio", "ui", 0.55)), 0.0, 1.0, 0.01, func(v): Settings.set_value("audio", "ui", v))
 
 func _build_graphics() -> void:
 	_heading("set_graphics")
@@ -215,11 +228,11 @@ func _build_graphics() -> void:
 		var button := Button.new()
 		var preset_id: String = str(id)
 		button.name = "Gfx" + preset_id.capitalize()
-		button.text = tr("gfx_" + preset_id)
+		button.text = ("> " if current == preset_id else "") + tr("gfx_" + preset_id)
 		button.focus_mode = Control.FOCUS_ALL
 		button.custom_minimum_size = Vector2(148, 44)
 		if current == preset_id:
-			button.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
+			button.add_theme_color_override("font_color", Color(0.62, 0.95, 0.55))
 		button.pressed.connect(_on_gfx_preset.bind(preset_id))
 		ThemeLib.react(button)
 		row.add_child(button)

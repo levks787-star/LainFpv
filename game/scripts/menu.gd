@@ -2,7 +2,6 @@ extends Control
 
 const ThemeLib = preload("res://scripts/ui_theme.gd")
 const Stage = preload("res://scripts/menu_stage.gd")
-const ScrimShader = preload("res://shaders/menu_scrim.gdshader")
 
 var _page := "home"
 var _joy_lock := false
@@ -31,6 +30,13 @@ func _ready() -> void:
 		add_child(map_node)
 		map_node.call("start_maps", self)
 		return
+	if _has("--menu-shots"):
+		var menu_capture: Script = load("res://scripts/capture_menu.gd")
+		var menu_node: Node = menu_capture.new()
+		menu_node.add_to_group("capture")
+		add_child(menu_node)
+		menu_node.call("start", self)
+		return
 	if _has("--menu-test"):
 		_menu_test()
 		return
@@ -42,14 +48,6 @@ func show_page(page: String) -> void:
 		if child.is_in_group("capture") or child.is_in_group("chrome"):
 			continue
 		child.free()
-	var scrim := ColorRect.new()
-	scrim.name = "Scrim"
-	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var scrim_mat := ShaderMaterial.new()
-	scrim_mat.shader = ScrimShader
-	scrim.material = scrim_mat
-	add_child(scrim)
 	match page:
 		"home":
 			_home()
@@ -65,12 +63,28 @@ func show_page(page: String) -> void:
 		if child is CanvasItem:
 			_animate_in(child)
 	_sync_lang()
+	_glitch()
 	_raise_chrome()
 
 func _home() -> void:
-	var title := _label("YardFPV", 64, Vector2(96, 64))
-	title.add_theme_color_override("font_color", Color(0.96, 0.95, 0.92))
-	_label(tr("menu_sub"), 22, Vector2(100, 142)).modulate = Color(0.75, 0.72, 0.64)
+	var logo := Control.new()
+	logo.name = "Logo"
+	logo.position = Vector2(88, 42)
+	logo.custom_minimum_size = Vector2(520, 72)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(logo)
+	_logo_ghost(logo, "LogoR", Vector2(3, 0), Color(1.0, 0.22, 0.12, 0.9))
+	_logo_ghost(logo, "LogoB", Vector2(-3, 1), Color(0.2, 0.72, 1.0, 0.82))
+	var front := _label("LainFpv", 52, Vector2.ZERO, logo)
+	front.name = "LogoFront"
+	var rule := ColorRect.new()
+	rule.color = Color(0.62, 0.95, 0.55, 0.85)
+	rule.position = Vector2(96, 118)
+	rule.size = Vector2(210, 2)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(rule)
+	var sub := _label(tr("menu_sub"), 18, Vector2(96, 128))
+	sub.modulate = Color(0.7, 0.86, 0.68)
 	var items := [
 		["Fly", "menu_fly", _go_flight],
 		["Drone", "menu_drone", func(): call_deferred("show_page", "drones")],
@@ -80,11 +94,15 @@ func _home() -> void:
 	]
 	var previous: Button = null
 	for i in items.size():
-		var button := _action(items[i][0], tr(items[i][1]), Vector2(96, 230 + i * 68), Vector2(440, 56), items[i][2])
+		var button := _action(items[i][0], tr(items[i][1]), Vector2(88, 176 + i * 60), Vector2(420, 50), items[i][2])
 		if previous != null:
 			previous.focus_neighbor_bottom = button.get_path()
 			button.focus_neighbor_top = previous.get_path()
 		previous = button
+	var hint := _label(tr("menu_nav"), 14, Vector2(96, 176 + items.size() * 60 + 8))
+	hint.modulate = Color(0.62, 0.78, 0.6)
+	hint.custom_minimum_size = Vector2(460, 40)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var first := get_node_or_null("Fly") as Button
 	if first != null:
 		first.call_deferred("grab_focus")
@@ -110,7 +128,13 @@ func _drones() -> void:
 			button.focus_neighbor_top = previous.get_path()
 		previous = button
 		index += 1
-	_action("Back", tr("menu_back"), Vector2(96, 160 + index * 76 + 12), Vector2(280, 52), func(): show_page("home"))
+	var back := _action("Back", tr("menu_back"), Vector2(96, 160 + index * 76 + 12), Vector2(280, 50), func(): show_page("home"))
+	if previous != null:
+		previous.focus_neighbor_bottom = back.get_path()
+		back.focus_neighbor_top = previous.get_path()
+	var first_drone := get_node_or_null("Drone0") as Button
+	if first_drone != null:
+		first_drone.call_deferred("grab_focus")
 
 func _maps() -> void:
 	_label(tr("map_title"), 40, Vector2(96, 56))
@@ -128,8 +152,10 @@ func _maps() -> void:
 		var button := _action("Map%d" % index, text, Vector2(96, y), Vector2(640, 56), _pick_map.bind(id))
 		var desc_key := str(item.get("desc_key", ""))
 		if desc_key != "":
-			var desc := _label(tr(desc_key), 18, Vector2(100, y + 64))
-			desc.modulate = Color(0.75, 0.76, 0.78)
+			var desc := _label(tr(desc_key), 16, Vector2(100, y + 60))
+			desc.modulate = Color(0.68, 0.82, 0.66)
+			desc.custom_minimum_size = Vector2(520, 40)
+			desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var preview_path := str(item.get("preview", ""))
 		if preview_path != "" and ResourceLoader.exists(preview_path):
 			var preview := TextureRect.new()
@@ -144,7 +170,13 @@ func _maps() -> void:
 			button.focus_neighbor_top = previous.get_path()
 		previous = button
 		index += 1
-	_action("Back", tr("menu_back"), Vector2(96, 160 + index * 160), Vector2(280, 52), func(): show_page("home"))
+	var back := _action("Back", tr("menu_back"), Vector2(96, 160 + index * 160), Vector2(280, 50), func(): show_page("home"))
+	if previous != null:
+		previous.focus_neighbor_bottom = back.get_path()
+		back.focus_neighbor_top = previous.get_path()
+	var first_map := get_node_or_null("Map0") as Button
+	if first_map != null:
+		first_map.call_deferred("grab_focus")
 
 func _settings() -> void:
 	var panel_script: Script = load("res://scripts/settings_ui.gd")
@@ -172,19 +204,27 @@ func _go_flight() -> void:
 	tw.tween_property(fade, "color:a", 1.0, 0.32).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func(): get_tree().change_scene_to_file(Settings.map_scene()))
 
+func _glitch() -> void:
+	var audio := get_node_or_null("/root/UiAudio")
+	if audio != null and audio.has_method("burst"):
+		audio.call("burst")
+	var rig := get_node_or_null("BackdropRig")
+	if rig != null and rig.has_method("punch"):
+		rig.call("punch")
+	var rect := get_node_or_null("Glitch") as ColorRect
+	if rect == null or not (rect.material is ShaderMaterial):
+		return
+	rect.move_to_front()
+	var mat := rect.material as ShaderMaterial
+	mat.set_shader_parameter("amount", 1.0)
+	var tw := create_tween()
+	tw.tween_method(func(v: float): mat.set_shader_parameter("amount", v), 1.0, 0.0, 0.16)
+
 func _animate_in(node: CanvasItem) -> void:
 	var target_alpha := node.modulate.a
 	node.modulate.a = 0.0
 	var tw := create_tween()
-	tw.set_parallel(true)
-	if node is Control:
-		var control := node as Control
-		var anchored := control.anchor_right > control.anchor_left or control.anchor_bottom > control.anchor_top
-		if not anchored:
-			var target_pos := control.position
-			control.position.x += 36.0
-			tw.tween_property(control, "position", target_pos, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(node, "modulate:a", target_alpha, 0.22)
+	tw.tween_property(node, "modulate:a", target_alpha, 0.12)
 
 func _fill_lang() -> void:
 	var row := get_node_or_null("LangSwitch") as HBoxContainer
@@ -216,7 +256,7 @@ func _sync_lang() -> void:
 		if button == null:
 			continue
 		if locale.begins_with(code):
-			button.add_theme_color_override("font_color", Color(0.95, 0.62, 0.22))
+			button.add_theme_color_override("font_color", Color(0.62, 0.95, 0.55))
 		else:
 			button.remove_theme_color_override("font_color")
 	row.move_to_front()
@@ -261,18 +301,31 @@ func _action(node_name: String, text: String, pos: Vector2, size: Vector2, on_pr
 	button.text = text
 	button.position = pos
 	button.size = size
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 20)
 	button.focus_mode = Control.FOCUS_ALL
 	button.pressed.connect(on_press)
 	ThemeLib.react(button)
 	add_child(button)
 	return button
 
-func _label(text: String, font_size: int, pos: Vector2) -> Label:
+func _logo_ghost(parent: Control, node_name: String, pos: Vector2, tint: Color) -> void:
+	var label := _label("LainFpv", 52, pos, parent)
+	label.name = node_name
+	label.modulate = tint
+
+func _label(text: String, font_size: int, pos: Vector2, parent: Node = null) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.position = pos
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", font_size)
-	add_child(label)
+	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	if parent == null:
+		add_child(label)
+	else:
+		parent.add_child(label)
 	return label
 
 func _mass_grams(path: String) -> int:
@@ -282,6 +335,8 @@ func _mass_grams(path: String) -> int:
 	return int(round(float(parsed.get("mass_kg", 0.0)) * 1000.0))
 
 func _process(_delta: float) -> void:
+	_place_cursor()
+	_jitter_logo()
 	if _page == "settings":
 		return
 	var device := Settings.connected_device()
@@ -299,6 +354,28 @@ func _process(_delta: float) -> void:
 		if focus is BaseButton:
 			focus.pressed.emit()
 	_btn_was = down
+
+func _place_cursor() -> void:
+	var cursor := get_node_or_null("Cursor") as Label
+	if cursor == null:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	var blink := int(Time.get_ticks_msec()) % 640 < 380
+	if focus == null or not (focus is Control) or not is_ancestor_of(focus):
+		cursor.visible = false
+		return
+	var rect := (focus as Control).get_global_rect()
+	cursor.global_position = rect.position + Vector2(-26, rect.size.y * 0.5 - 14)
+	cursor.visible = blink
+
+func _jitter_logo() -> void:
+	var red := get_node_or_null("Logo/LogoR") as Label
+	if red == null:
+		return
+	var kick := 0.0
+	if int(Time.get_ticks_msec()) % 1900 < 80:
+		kick = 4.0
+	red.position.x = 3.0 + kick
 
 func _move_focus(direction: int) -> void:
 	var focus := get_viewport().gui_get_focus_owner()

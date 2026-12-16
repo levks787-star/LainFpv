@@ -1,5 +1,9 @@
 # Credits
 
+Шрифт меню — DejaVu Sans Mono (кириллица), лицензия Bitstream Vera. Текст лицензии: `game/assets/fonts/DejaVu-copyright.txt`. Щелчки меню синтезируются в игре, отдельных сэмплов нет.
+
+
+
 Текстуры, HDRI и часть реквизита — Poly Haven, лицензия CC0. Страница каждого ассета: `https://polyhaven.com/a/<slug>`.
 
 Текстуры 1K (цвет, normal, roughness):

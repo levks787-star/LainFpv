@@ -7,6 +7,12 @@ const PATH := "user://settings.cfg"
 const Gfx = preload("res://scripts/graphics.gd")
 var _cfg := ConfigFile.new()
 var reverb: AudioEffectReverb
+var density_override := ""
+
+func density_preset() -> String:
+	if density_override != "":
+		return density_override
+	return str(get_value("graphics", "preset", "medium"))
 
 func _ready() -> void:
 	_ensure_audio()
@@ -259,6 +265,7 @@ func _fill_defaults() -> void:
 	_fill("audio", "master", 0.8)
 	_fill("audio", "motors", 0.7)
 	_fill("audio", "ambient", 0.5)
+	_fill("audio", "ui", 0.55)
 	_fill("graphics", "preset", "medium")
 	_fill("graphics", "scale", 1.0)
 	_fill("graphics", "shadows", true)

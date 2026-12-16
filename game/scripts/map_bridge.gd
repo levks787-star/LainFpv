@@ -14,7 +14,7 @@ func _ready() -> void:
 	tree_points = kit.tree_points
 	creak_points = kit.creak_points
 	walls = kit.walls
-	apply_look(str(Settings.get_value("graphics", "preset", "medium")) == "ultra")
+	apply_look(Settings.density_preset() == "ultra")
 
 func apply_look(ultra: bool) -> void:
 	if kit != null:
