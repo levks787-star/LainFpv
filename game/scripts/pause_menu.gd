@@ -52,6 +52,7 @@ func setup(sim: Node) -> void:
 	_prev = null
 	_button(box, tr("pause_resume"), _resume)
 	_button(box, tr("pause_restart"), _restart)
+	_button(box, tr("osd_pause_edit"), _open_osd)
 	_button(box, tr("pause_settings"), _open_settings)
 	_button(box, tr("pause_menu"), _to_menu)
 	var hint := Label.new()
@@ -108,6 +109,22 @@ func _restart() -> void:
 	if _sim != null and _sim.get("drone") != null:
 		_sim.drone.reset_to_spawn()
 
+func _open_osd() -> void:
+	if _root != null:
+		_root.visible = false
+	if _settings != null:
+		_settings.visible = false
+	visible = true
+	get_tree().paused = true
+	if get_node_or_null("OsdEditor") != null:
+		return
+	var editor_script: Script = load("res://scripts/osd_editor.gd")
+	var editor: Node = editor_script.new()
+	editor.name = "OsdEditor"
+	editor.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(editor)
+	editor.call("open", _root)
+
 func _open_settings() -> void:
 	_root.visible = false
 	_settings.visible = true
@@ -139,6 +156,10 @@ func _input(event: InputEvent) -> void:
 	if key.physical_keycode == KEY_ESCAPE:
 		if _race_results():
 			return
+		if get_node_or_null("OsdEditor") != null:
+			get_node("OsdEditor").call("close")
+			get_viewport().set_input_as_handled()
+			return
 		if visible and _settings != null and _settings.visible:
 			_settings.visible = false
 			_root.visible = true
@@ -153,6 +174,8 @@ func _input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	_place_cursor()
+	if get_node_or_null("OsdEditor") != null:
+		return
 	var device := Settings.connected_device()
 	if device < 0:
 		return

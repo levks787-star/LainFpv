@@ -3,6 +3,7 @@ extends Control
 signal closed
 
 const ThemeLib = preload("res://scripts/ui_theme.gd")
+const Layout = preload("res://scripts/osd_layout.gd")
 
 var _cat := "radio"
 var _cal_active := false
@@ -198,12 +199,54 @@ func _build_camera() -> void:
 
 func _build_osd() -> void:
 	_heading("set_osd")
-	_check("osd_sticks", "osd", "sticks", true)
-	_check("osd_speed", "osd", "speed", true)
-	_check("osd_angle", "osd", "angle", true)
-	_check("osd_name", "osd", "name", true)
+	var edit := Button.new()
+	edit.text = tr("osd_edit")
+	edit.focus_mode = Control.FOCUS_ALL
+	edit.pressed.connect(_open_osd_editor)
+	ThemeLib.react(edit)
+	_content.add_child(edit)
+	_osd_flag("osd_name", "name", "name", true)
+	_osd_flag("osd_sticks", "sticks", "sticks", true)
+	_osd_flag("osd_speed", "speed", "speed", true)
+	_osd_flag("osd_angle", "angle", "angle", true)
 	_check("osd_trail", "osd", "trail", true)
-	_check("osd_debug", "osd", "debug", false)
+	_osd_flag("osd_debug", "debug", "debug", false)
+
+func _osd_flag(label_key: String, settings_key: String, kind: String, fallback: bool) -> void:
+	var box := CheckBox.new()
+	box.text = tr(label_key)
+	box.button_pressed = Layout.kind_visible(kind, Settings.on("osd", settings_key, fallback))
+	box.focus_mode = Control.FOCUS_ALL
+	box.toggled.connect(func(on: bool):
+		Settings.set_value("osd", settings_key, on)
+		Layout.set_kind_visible(kind, on)
+	)
+	_content.add_child(box)
+
+func _open_osd_editor() -> void:
+	var host: Node = get_parent()
+	if host == null:
+		host = self
+	var tree := get_tree()
+	if tree != null:
+		var sim := tree.get_first_node_in_group("sim")
+		if sim != null:
+			var pause := sim.find_child("PauseMenu", true, false)
+			if pause != null:
+				host = pause
+				pause.visible = true
+				var root = pause.get("_root")
+				if root is CanvasItem:
+					root.visible = false
+	if host.get_node_or_null("OsdEditor") != null:
+		return
+	visible = false
+	var editor_script: Script = load("res://scripts/osd_editor.gd")
+	var editor: Node = editor_script.new()
+	editor.name = "OsdEditor"
+	editor.process_mode = Node.PROCESS_MODE_ALWAYS
+	host.add_child(editor)
+	editor.call("open", self)
 
 func _build_video() -> void:
 	_heading("set_video")

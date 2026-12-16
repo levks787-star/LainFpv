@@ -125,3 +125,78 @@ weather_overcast,Overcast,Пасмурно
 weather_rain,Rain,Дождь
 weather_night,Night,Ночь
 weather_note,Day keeps the map light. Other choices change the sun and the fog.,День оставляет свет карты. Остальные меняют солнце и туман.
+osd_edit,OSD editor,Редактор OSD
+osd_theme,Theme,Тема
+osd_pause_edit,OSD editor,Редактор OSD
+osd_close,Close,Закрыть
+osd_library,Element library,Библиотека элементов
+osd_on_screen,On screen,На экране
+osd_snap,Snap to grid,Привязка к сетке
+osd_opacity,Opacity,Прозрачность
+osd_scale,Global scale,Общий масштаб
+osd_elem_scale,Scale,Масштаб
+osd_font,Font size,Размер шрифта
+osd_font_face,Font,Шрифт
+osd_color,Color,Цвет
+osd_theme_color,Theme color,Цвет темы
+osd_show,Show,Показать
+osd_reset,Reset,Сброс
+osd_remove,Remove,Убрать
+osd_save_layout,Save layout,Сохранить раскладку
+osd_load_layout,Load layout,Загрузить раскладку
+osd_reset_layout,Reset layout,Сбросить раскладку
+osd_layout_name,Layout name,Имя раскладки
+osd_export,Export,Экспорт
+osd_import,Import,Импорт
+osd_io,Layout JSON,JSON раскладки
+osd_custom_theme,Custom theme name,Имя своей темы
+osd_save_theme,Save theme,Сохранить тему
+osd_theme_betaflight,Betaflight white,Betaflight белый
+osd_theme_classic,Classic green,Классический зелёный
+osd_theme_amber,Amber CRT,Янтарный CRT
+osd_theme_neon,Neon,Неон
+osd_theme_minimal,Minimal mono,Минимальный моно
+osd_theme_lain,LainFpv purple,LainFpv фиолетовый
+osd_theme_text,Text,Текст
+osd_theme_shadow,Outline,Обводка
+osd_theme_accent,Accent,Акцент
+osd_theme_warning,Warning,Тревога
+osd_theme_panel,Panel,Панель
+osd_kind_throttle,Throttle,Газ
+osd_kind_speed,Speed,Скорость
+osd_kind_altitude,Altitude,Высота
+osd_kind_timer,Flight timer,Таймер полёта
+osd_kind_crashes,Crash counter,Счётчик ударов
+osd_kind_angle,Camera angle,Угол камеры
+osd_kind_name,Drone name,Имя дрона
+osd_kind_crosshair,Crosshair,Прицел
+osd_kind_horizon,Artificial horizon,Авиагоризонт
+osd_kind_heading,Heading,Курс
+osd_kind_sticks,Stick overlay,Стики
+osd_kind_gforce,G-force,Перегрузка
+osd_kind_rpm,Motor RPM,Обороты моторов
+osd_kind_race,Race lap,Круг гонки
+osd_kind_back,BACK warning,Предупреждение НАЗАД
+osd_kind_clock,Clock,Часы
+osd_kind_fps,FPS,FPS
+osd_kind_debug,Debug channels,Каналы отладки
+osd_kind_label,Custom text,Своя надпись
+osd_kind_cava_bars,Cava bars,Cava столбики
+osd_kind_cava_wave,Cava wave,Cava волна
+osd_kind_hint,Key hint,Подсказка клавиш
+osd_bars,Bar count,Число столбиков
+osd_smooth,Smoothing,Сглаживание
+osd_gravity,Falloff,Спад
+osd_sens,Sensitivity,Чувствительность
+osd_style_wave,Mirrored wave,Зеркальная волна
+osd_style_circle,Circular,Круг
+osd_text_label,Label text,Текст надписи
+osd_nudge_left,Left,Влево
+osd_nudge_right,Right,Вправо
+osd_nudge_up,Up,Вверх
+osd_nudge_down,Down,Вниз
+osd_alt,ALT,ВЫС
+osd_g,G,G
+osd_crash,CRASH,УДАР
+osd_timer,TIME,ВРЕМЯ
+osd_fps,FPS,FPS

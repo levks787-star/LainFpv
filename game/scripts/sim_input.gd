@@ -102,6 +102,12 @@ func _ready() -> void:
 		look_node.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(look_node)
 		look_node.call("start")
+	if _arg_value("--osd-shot") != "":
+		var osd_capture: Script = load("res://scripts/capture_osd.gd")
+		var osd_node: Node = osd_capture.new()
+		osd_node.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(osd_node)
+		osd_node.call("start")
 
 func _physics_process(_delta: float) -> void:
 	if drone == null or finished or manual_sticks:

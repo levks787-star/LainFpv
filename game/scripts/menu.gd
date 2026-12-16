@@ -30,10 +30,17 @@ func _ready() -> void:
 		print("WEATHER PASS" if weather_ok else "WEATHER FAIL")
 		get_tree().quit(0 if weather_ok else 1)
 		return
+	if _has("--osd-test"):
+		var osd_data = preload("res://scripts/osd_layout.gd")
+		var osd_ok: bool = osd_data.self_test()
+		print("OSD PASS" if osd_ok else "OSD FAIL")
+		get_tree().quit(0 if osd_ok else 1)
+		return
 	if not _has("--race-shot"):
 		Settings.set_value("game", "race", "", false)
 	var look := _arg_value("--look-shot")
-	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != ""):
+	var osd_shot := _arg_value("--osd-shot")
+	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != "" or osd_shot != ""):
 		Stage.attach(self)
 		_fill_lang()
 	if _has("--shots"):
@@ -54,7 +61,13 @@ func _ready() -> void:
 		if look == "sunset" or look == "overcast" or look == "rain" or look == "night":
 			sky = look
 		Settings.set_value("game", "weather", sky, false)
-	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != "":
+	if osd_shot != "":
+		Settings.set_value("game", "map", "yard", false)
+		Settings.set_value("game", "race", "", false)
+		Settings.set_value("video", "noise", false, false)
+		Settings.set_value("video", "analog", false, false)
+		Settings.set_value("game", "weather", "day", false)
+	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != "" or osd_shot != "":
 		call_deferred("_go_flight")
 		return
 	if _has("--map-shot"):

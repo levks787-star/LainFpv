@@ -83,9 +83,12 @@ script = ExtResource("3_in")
 [node name="UI" type="CanvasLayer" parent="."]
 layer = 10
 
-[node name="OSD" type="Label" parent="UI"]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 640.0
-offset_bottom = 460.0
+[node name="OSD" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("4_osd")
