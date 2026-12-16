@@ -13,7 +13,7 @@ func _ready() -> void:
 	ThemeLib.apply(self)
 	if _has("--settings-test"):
 		return
-	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots")):
+	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots")):
 		Stage.attach(self)
 		_fill_lang()
 	if _has("--shots"):
@@ -22,7 +22,7 @@ func _ready() -> void:
 		add_child(capture)
 		capture.call("start", self)
 		return
-	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots"):
+	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots"):
 		call_deferred("_go_flight")
 		return
 	if _has("--map-shot"):

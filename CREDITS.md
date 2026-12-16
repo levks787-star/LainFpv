@@ -100,6 +100,8 @@ Poly Haven, glTF 1K, CC0, `https://polyhaven.com/a/<slug>`:
 - modular_industrial_pipes_01, concrete_road_barrier_02, ladder_sectioned_01, dry_branches_medium_01, tree_stump_01
 - wooden_barrels_01, spray_paint_bottles, oil_tin, metal_trash_can, hand_truck, modular_electric_cables
 
+Карточки травы `game/assets/textures/grass_atlas.png` нарисованы для этой игры (пять видов на одном атласе, альфа-вырез). Чужого растра в них нет.
+
 У деревьев Quaternius нет развёртки. Ствол и крона красятся трипланарным шейдером по уже лежащим в репозитории текстурам 1K (кора/доски, лесная подстилка, штукатурка берёзы, гравий). Отдельной сетки арматуры нет: пучки труб стоят вместо неё.
 
 Кривая стиков повторяет опубликованную формулу Betaflight `applyBetaflightRates` (RC Rate, Super Rate, Expo). Исходный код Betaflight в репозиторий не копировался.

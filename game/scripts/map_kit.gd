@@ -22,9 +22,13 @@ var _leaf_mat: ShaderMaterial
 var _canopy: StandardMaterial3D
 var map_seed := 0
 var _ultra_mats: Dictionary = {}
-var _bounds_center := Vector3.ZERO
-var _bounds_half := Vector2(40, 40)
+var bounds_center := Vector3.ZERO
+var bounds_half := Vector2(40, 40)
 var _ground_y := 0.0
+var grow_beds: Array[Vector4] = []
+var grow_tops: Array[float] = []
+var hard_rects: Array[Vector4] = []
+var water_rects: Array[Vector4] = []
 var _card_mesh: ArrayMesh
 var _horizon_mat: StandardMaterial3D
 var _opaque_mat: StandardMaterial3D
@@ -108,6 +112,15 @@ func ground(pos: Vector3, size: Vector3, mat_name: String, wear: Vector4, uv: fl
 	if mesh_inst != null:
 		mesh_inst.set_meta("yard_ground", true)
 		mesh_inst.set_instance_shader_parameter("relief", 0.08)
+	if mat_name == "asphalt":
+		hard_footprint(pos, size, 0.0)
+	elif mat_name == "gravel" and minf(size.x, size.z) < 8.0:
+		hard_footprint(pos, size, 0.0)
+	elif mat_name == "grass" or mat_name == "forest" or mat_name == "gravel":
+		var top := pos.y + size.y * 0.5
+		if top > -0.6:
+			grow_beds.append(Vector4(pos.x, pos.z, size.x * 0.5, size.z * 0.5))
+			grow_tops.append(top)
 
 func box(pos: Vector3, size: Vector3, mat_name: String, collide: bool, rot: Vector3, wear: Vector4, tint: Vector3, uv: float, shadow: bool = true, echo: bool = true) -> Node3D:
 	var body: Node3D
@@ -143,14 +156,32 @@ func box(pos: Vector3, size: Vector3, mat_name: String, collide: bool, rot: Vect
 		body.add_child(shape_node)
 		if echo and size.x < 40.0 and size.z < 40.0 and size.y > 1.2:
 			walls.append({"center": pos, "half": size * 0.5})
-		if size.x > 3.0 and size.y > 2.2 and size.z > 3.0:
+		var volume := size.x * size.y * size.z
+		if size.y > 1.4 and volume > 8.0:
 			var occ := OccluderInstance3D.new()
 			var occ_box := BoxOccluder3D.new()
-			occ_box.size = size * 0.9
+			occ_box.size = size * 0.92
 			occ.occluder = occ_box
 			body.add_child(occ)
+	if _masks_grass(mat_name, pos, size):
+		hard_footprint(pos, size, rot.y)
 	root.add_child(body)
 	return body
+
+func _masks_grass(mat_name: String, pos: Vector3, size: Vector3) -> bool:
+	if mat_name != "asphalt" and mat_name != "concrete" and mat_name != "blocks" and mat_name != "brick" and mat_name != "plaster":
+		return false
+	var bottom := pos.y - size.y * 0.5
+	var top := pos.y + size.y * 0.5
+	return bottom < 0.55 and top > -0.2
+
+func hard_footprint(pos: Vector3, size: Vector3, yaw_deg: float) -> void:
+	var h := size * 0.5
+	var c := cos(deg_to_rad(yaw_deg))
+	var s := sin(deg_to_rad(yaw_deg))
+	var ex := absf(h.x * c) + absf(h.z * s) + 0.35
+	var ez := absf(h.x * s) + absf(h.z * c) + 0.35
+	hard_rects.append(Vector4(pos.x, pos.z, ex, ez))
 
 func _box_mesh(size: Vector3) -> BoxMesh:
 	var key := "%.3f,%.3f,%.3f" % [size.x, size.y, size.z]
@@ -238,6 +269,7 @@ func ring(pos: Vector3, outer: float, inner: float, rot: Vector3) -> void:
 func container(pos: Vector3, yaw: float, tint: Vector3, length: float = 6.0) -> void:
 	var size := Vector3(2.35, 2.45, length)
 	var body := box(pos + Vector3(0, size.y * 0.5, 0), size, "paintmetal", true, Vector3(rng.randf_range(-0.6, 0.6), yaw, rng.randf_range(-0.4, 0.4)), Vector4(0.35, 0.0, 0.55, 0.08), tint, 0.35)
+	hard_footprint(pos, size, yaw)
 	var door_pos := pos + Vector3(0.9, 1.15, length * 0.5 + 0.04)
 	var door := box(door_pos, Vector3(1.05, 2.15, 0.06), "paintmetal", false, Vector3(0, yaw + rng.randf_range(8, 22), 0), Vector4(0.4, 0.0, 0.7, 0.0), tint * 0.85, 0.4, true, false)
 	cc0.cover_container(body, door)
@@ -543,28 +575,6 @@ func _dress_tree(node: Node) -> void:
 		_dress_tree(child)
 
 func grass_patch(center: Vector3, area: Vector2, count: int) -> void:
-	if _grass_mesh == null:
-		_grass_mesh = _make_grass()
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_colors = true
-	multi.mesh = _grass_mesh
-	multi.instance_count = count
-	for i in count:
-		var x := center.x + rng.randf_range(-area.x, area.x)
-		var z := center.z + rng.randf_range(-area.y, area.y)
-		var h := rng.randf_range(0.45, 1.35)
-		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(rng.randf_range(0.7, 1.3), h, rng.randf_range(0.7, 1.3)))
-		multi.set_instance_transform(i, Transform3D(basis, Vector3(x, center.y, z)))
-		multi.set_instance_color(i, Color(rng.randf_range(0.55, 1.0), rng.randf_range(0.75, 1.05), rng.randf_range(0.45, 0.8)))
-	var mesh_inst := MultiMeshInstance3D.new()
-	mesh_inst.multimesh = multi
-	mesh_inst.material_override = mats["grass_card"]
-	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh_inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	mesh_inst.visibility_range_end = 28.0
-	mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	root.add_child(mesh_inst)
 	cc0.clumps(center, area, count)
 
 func _make_grass() -> ArrayMesh:
@@ -640,6 +650,7 @@ func water(pos: Vector3, size: Vector2, deep: Color, shallow: Color) -> void:
 	mesh_inst.position = pos
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mesh_inst)
+	water_rects.append(Vector4(pos.x, pos.z, size.x * 0.5, size.y * 0.5))
 
 func excavator(pos: Vector3, yaw: float) -> void:
 	var path := "res://assets/models/excavator.glb"
@@ -665,8 +676,8 @@ func fence(from: Vector3, to: Vector3, posts: int) -> void:
 	cc0.fence_line(from, to, posts)
 
 func edge(kind: String, center: Vector3, half: Vector2, ground_y: float) -> void:
-	_bounds_center = center
-	_bounds_half = half
+	bounds_center = center
+	bounds_half = half
 	_ground_y = ground_y
 	var skirt_mat := "gravel" if kind == "yard" else "forest"
 	box(Vector3(center.x, ground_y - 0.58, center.z), Vector3((half.x + 40.0) * 2.0, 1.0, (half.y + 40.0) * 2.0), skirt_mat, false, Vector3.ZERO, Vector4(0.35, 0.12, 0.0, 0.0), Vector3(0.72, 0.74, 0.68), 0.35, false, false)
@@ -683,6 +694,8 @@ func edge(kind: String, center: Vector3, half: Vector2, ground_y: float) -> void
 	elif kind == "bridge":
 		_silhouettes(center, half, ground_y, 7, "plaster", 6.0, 16.0)
 	_scatter_decals(center, half, ground_y)
+	var field = load("res://scripts/grass_field.gd").new()
+	field.sow(self)
 
 func apply_look(ultra: bool) -> void:
 	if ultra:
@@ -835,25 +848,43 @@ func _tree_ring(center: Vector3, half: Vector2, count: int, margin_min: float, m
 		_card_mesh = _make_cards()
 	if _horizon_mat == null:
 		_horizon_mat = _make_horizon_mat()
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_colors = true
-	multi.mesh = _card_mesh
-	multi.instance_count = count
+	var cells: Dictionary = {}
 	for i in count:
 		var p := _perimeter(center, half, margin_min, margin_max, y)
 		var s := rng.randf_range(scale_min, scale_max)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(0.75, 1.25), s, s * rng.randf_range(0.75, 1.25)))
-		multi.set_instance_transform(i, Transform3D(basis, p))
-		multi.set_instance_color(i, tint * Color(rng.randf_range(0.7, 1.15), rng.randf_range(0.75, 1.1), rng.randf_range(0.65, 1.0)))
-	var mesh_inst := MultiMeshInstance3D.new()
-	mesh_inst.multimesh = multi
-	mesh_inst.material_override = _opaque_horizon() if opaque else _horizon_mat
-	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh_inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	mesh_inst.visibility_range_end = 260.0
-	mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	root.add_child(mesh_inst)
+		var key := "%d,%d" % [int(floor(p.x / 32.0)), int(floor(p.z / 32.0))]
+		if not cells.has(key):
+			cells[key] = []
+		(cells[key] as Array).append([Transform3D(basis, p), tint * Color(rng.randf_range(0.7, 1.15), rng.randf_range(0.75, 1.1), rng.randf_range(0.65, 1.0))])
+	var mat := _opaque_horizon() if opaque else _horizon_mat
+	for key in cells.keys():
+		var rows: Array = cells[key]
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.use_colors = true
+		multi.mesh = _card_mesh
+		multi.instance_count = rows.size()
+		var min_p := Vector3(1e9, 1e9, 1e9)
+		var max_p := Vector3(-1e9, -1e9, -1e9)
+		for i in rows.size():
+			var row: Array = rows[i]
+			var xf: Transform3D = row[0]
+			multi.set_instance_transform(i, xf)
+			multi.set_instance_color(i, row[1])
+			min_p = min_p.min(xf.origin)
+			max_p = max_p.max(xf.origin)
+		min_p -= Vector3(6, 1, 6)
+		max_p += Vector3(6, 14, 6)
+		multi.custom_aabb = AABB(min_p, max_p - min_p)
+		var mesh_inst := MultiMeshInstance3D.new()
+		mesh_inst.multimesh = multi
+		mesh_inst.material_override = mat
+		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh_inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		mesh_inst.visibility_range_end = 260.0
+		mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		root.add_child(mesh_inst)
 
 func _opaque_horizon() -> StandardMaterial3D:
 	if _opaque_mat != null:
@@ -958,8 +989,8 @@ func _reflection(ultra: bool) -> void:
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.intensity = 0.85
 	probe.max_distance = 70.0
-	probe.position = _bounds_center + Vector3(0, 6, 0)
-	probe.size = Vector3(_bounds_half.x * 2.0, 28.0, _bounds_half.y * 2.0)
+	probe.position = bounds_center + Vector3(0, 6, 0)
+	probe.size = Vector3(bounds_half.x * 2.0, 28.0, bounds_half.y * 2.0)
 	probe.interior = false
 	probe.box_projection = true
 	root.add_child(probe)
@@ -988,7 +1019,7 @@ func _litter(ultra: bool) -> void:
 	multi.mesh = pebble
 	multi.instance_count = 70
 	for i in 70:
-		var p := Vector3(_bounds_center.x + local.randf_range(-_bounds_half.x, _bounds_half.x) * 0.7, _ground_y + 0.03, _bounds_center.z + local.randf_range(-_bounds_half.y, _bounds_half.y) * 0.7)
+		var p := Vector3(bounds_center.x + local.randf_range(-bounds_half.x, bounds_half.x) * 0.7, _ground_y + 0.03, bounds_center.z + local.randf_range(-bounds_half.y, bounds_half.y) * 0.7)
 		if Vector2(p.x, p.z).length() < 4.0:
 			p.x += 6.0
 		var s := local.randf_range(0.4, 1.8)

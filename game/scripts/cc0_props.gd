@@ -208,6 +208,13 @@ func place(path: String, pos: Vector3, rot_deg: Vector3, scale: Vector3, collide
 		shape.size = collide
 		shape_node.shape = shape
 		body.add_child(shape_node)
+		if collide.y > 1.6 and collide.x * collide.y * collide.z > 10.0:
+			var occ := OccluderInstance3D.new()
+			var occ_box := BoxOccluder3D.new()
+			occ_box.size = collide * 0.92
+			occ.occluder = occ_box
+			body.add_child(occ)
+		kit.hard_footprint(pos, collide, rot_deg.y)
 		kit.root.add_child(body)
 	kit.root.add_child(holder)
 	return holder
@@ -415,8 +422,6 @@ func _scatter_paths(paths: Array[String], points: Array[Vector3], local: RandomN
 	var groups: Dictionary = {}
 	for p in points:
 		var path := paths[local.randi() % paths.size()]
-		if not groups.has(path):
-			groups[path] = []
 		var yaw := local.randf() * TAU
 		var sy := local.randf_range(scale_min, scale_max)
 		var wide := local.randf_range(wide_min, wide_max)
@@ -424,10 +429,15 @@ func _scatter_paths(paths: Array[String], points: Array[Vector3], local: RandomN
 		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
 		basis = basis.scaled(Vector3(sy * wide, sy, sy * local.randf_range(wide_min, wide_max)))
 		var tint := _leaf_tint(local)
-		(groups[path] as Array).append([Transform3D(basis, p), tint])
-	for path in groups.keys():
-		var rows: Array = groups[path]
-		var mesh := _wall_mesh(str(path))
+		var cell := "%d,%d" % [int(floor(p.x / 28.0)), int(floor(p.z / 28.0))]
+		var key := str(path) + "@" + cell
+		if not groups.has(key):
+			groups[key] = []
+		(groups[key] as Array).append([Transform3D(basis, p), tint])
+	for key in groups.keys():
+		var rows: Array = groups[key]
+		var path := str(key).split("@")[0]
+		var mesh := _wall_mesh(path)
 		if mesh == null:
 			continue
 		var multi := MultiMesh.new()
@@ -435,10 +445,18 @@ func _scatter_paths(paths: Array[String], points: Array[Vector3], local: RandomN
 		multi.use_colors = true
 		multi.mesh = mesh
 		multi.instance_count = rows.size()
+		var min_p := Vector3(1e9, 1e9, 1e9)
+		var max_p := Vector3(-1e9, -1e9, -1e9)
 		for i in rows.size():
 			var row: Array = rows[i]
-			multi.set_instance_transform(i, row[0])
+			var xf: Transform3D = row[0]
+			multi.set_instance_transform(i, xf)
 			multi.set_instance_color(i, row[1])
+			min_p = min_p.min(xf.origin)
+			max_p = max_p.max(xf.origin)
+		min_p -= Vector3(4, 1, 4)
+		max_p += Vector3(4, 16, 4)
+		multi.custom_aabb = AABB(min_p, max_p - min_p)
 		var mesh_inst := MultiMeshInstance3D.new()
 		mesh_inst.multimesh = multi
 		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if do_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -636,6 +654,7 @@ func _tri_mat(kind: String, tint: Color) -> ShaderMaterial:
 	mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 	mat.set_shader_parameter("dye", Vector3(dye.r, dye.g, dye.b))
 	mat.set_shader_parameter("dye_mix", dye_mix)
+	mat.set_shader_parameter("sway", 0.55 if kind == "leaf" else 0.0)
 	_tri[key] = mat
 	return mat
 
