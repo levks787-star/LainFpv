@@ -260,6 +260,7 @@ func _fill_defaults() -> void:
 	_fill("osd", "angle", true)
 	_fill("osd", "name", true)
 	_fill("osd", "trail", true)
+	_fill("osd", "debug", false)
 	_fill("video", "jitter", true)
 	_fill("video", "wobble", true)
 	_fill("video", "shutter", true)
@@ -350,6 +351,13 @@ func _roundtrip() -> bool:
 	ok = _expect(bool(back.get_value("graphics", "shadows", true)) == false, "shadow file") and ok
 	ok = _expect(int(back.get_value("graphics", "fps_cap", 0)) == 60, "fps file") and ok
 	ok = _expect(is_equal_approx(float(back.get_value("rates_whoop_75", "roll_super", 0.0)), 0.8), "rate file") and ok
+	var scratch := ConfigFile.new()
+	var previous := _cfg
+	_cfg = scratch
+	_fill_defaults()
+	ok = _expect(on("video", "analog", true) == false, "analog default") and ok
+	ok = _expect(on("osd", "debug", true) == false, "debug default") and ok
+	_cfg = previous
 	var keep := _cfg
 	_cfg = back
 	var loaded := str(get_value("game", "preset", "")) == "res://config/whoop_75.json"

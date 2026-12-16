@@ -55,12 +55,13 @@ osd_speed,Speed,Скорость
 osd_angle,Camera angle,Угол камеры
 osd_name,Drone name,Имя дрона
 osd_trail,Flight trail,След полёта
+osd_debug,Debug,Отладка
 fx_jitter,Motor vibration,Вибрация моторов
 fx_wobble,Soft mount,Мягкое крепление
 fx_shutter,Rolling shutter,Роллинг шаттер
 fx_exposure,Auto exposure,Автоэкспозиция
 fx_noise,Sensor noise,Шум матрицы
-fx_analog,Analog video,Аналоговое видео
+fx_analog,Analog noise,Аналоговые помехи
 vol_master,Master,Общая
 vol_motors,Motors,Моторы
 audio_motors,Each motor's pitch follows its RPM. Dives and flips add a whistle.,Тон каждого мотора идёт за его оборотами. На пикировании и флипе появляется свист.

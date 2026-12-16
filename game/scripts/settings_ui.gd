@@ -203,6 +203,7 @@ func _build_osd() -> void:
 	_check("osd_angle", "osd", "angle", true)
 	_check("osd_name", "osd", "name", true)
 	_check("osd_trail", "osd", "trail", true)
+	_check("osd_debug", "osd", "debug", false)
 
 func _build_video() -> void:
 	_heading("set_video")

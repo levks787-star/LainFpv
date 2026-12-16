@@ -23,6 +23,16 @@ func _process(_delta: float) -> void:
 			lines.append(tr("osd_tx") + " " + str(_sim.joy_name))
 		else:
 			lines.append(tr("osd_notx"))
+		lines.append("%s %+0.2f  %s %+0.2f  %s %+0.2f" % [
+			tr("axis_roll"), _sim.mapped_roll,
+			tr("axis_pitch"), _sim.mapped_pitch,
+			tr("axis_yaw"), _sim.mapped_yaw,
+		])
+		var thr: float = _sim.mapped_throttle
+		if drone != null:
+			thr = drone.get_throttle()
+		lines.append("%s %.2f" % [tr("osd_thr"), thr])
+	if Settings.on("osd", "debug", false):
 		var axes: PackedFloat32Array = _sim.raw_axes
 		var row := ""
 		for i in axes.size():
@@ -38,15 +48,6 @@ func _process(_delta: float) -> void:
 			bits += "1" if buttons[i] != 0 else "0"
 		if not bits.is_empty():
 			lines.append(bits)
-		lines.append("%s %+0.2f  %s %+0.2f  %s %+0.2f" % [
-			tr("axis_roll"), _sim.mapped_roll,
-			tr("axis_pitch"), _sim.mapped_pitch,
-			tr("axis_yaw"), _sim.mapped_yaw,
-		])
-		var thr: float = _sim.mapped_throttle
-		if drone != null:
-			thr = drone.get_throttle()
-		lines.append("%s %.2f" % [tr("osd_thr"), thr])
 	if Settings.on("osd", "speed", true):
 		var speed := 0.0
 		if drone != null:
