@@ -216,6 +216,11 @@ func _build_audio() -> void:
 	_heading("set_audio")
 	_slider(tr("vol_master"), float(Settings.get_value("audio", "master", 0.8)), 0.0, 1.0, 0.01, func(v): Settings.set_value("audio", "master", v))
 	_slider(tr("vol_motors"), float(Settings.get_value("audio", "motors", 0.7)), 0.0, 1.0, 0.01, func(v): Settings.set_value("audio", "motors", v))
+	var motor_note := Label.new()
+	motor_note.text = tr("audio_motors")
+	motor_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	motor_note.custom_minimum_size = Vector2(720, 0)
+	_content.add_child(motor_note)
 	_slider(tr("vol_ambient"), float(Settings.get_value("audio", "ambient", 0.5)), 0.0, 1.0, 0.01, func(v): Settings.set_value("audio", "ambient", v))
 	_slider(tr("vol_ui"), float(Settings.get_value("audio", "ui", 0.55)), 0.0, 1.0, 0.01, func(v): Settings.set_value("audio", "ui", v))
 

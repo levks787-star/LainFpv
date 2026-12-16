@@ -62,6 +62,7 @@ fx_noise,Sensor noise,Шум матрицы
 fx_analog,Analog video,Аналоговое видео
 vol_master,Master,Общая
 vol_motors,Motors,Моторы
+audio_motors,Each motor's pitch follows its RPM. Dives and flips add a whistle.,Тон каждого мотора идёт за его оборотами. На пикировании и флипе появляется свист.
 vol_ambient,Ambient,Фон
 vol_ui,Interface,Интерфейс
 menu_nav,Pitch stick or arrows. Reset switch selects.,Стик тангажа или стрелки. Тумблер сброса выбирает.

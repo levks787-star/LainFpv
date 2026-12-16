@@ -12,6 +12,12 @@ func _ready() -> void:
 	ThemeLib.apply(self)
 	if _has("--settings-test"):
 		return
+	if _has("--sound-sample"):
+		var sample_script: Script = load("res://scripts/motor_sample.gd")
+		var sample: Node = sample_script.new()
+		add_child(sample)
+		sample.call("start")
+		return
 	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots")):
 		Stage.attach(self)
 		_fill_lang()
@@ -29,6 +35,13 @@ func _ready() -> void:
 		var map_node: Node = map_capture.new()
 		add_child(map_node)
 		map_node.call("start_maps", self)
+		return
+	if _has("--audio-shot"):
+		var audio_capture: Script = load("res://scripts/capture_menu.gd")
+		var audio_node: Node = audio_capture.new()
+		audio_node.add_to_group("capture")
+		add_child(audio_node)
+		audio_node.call("start_audio", self)
 		return
 	if _has("--menu-shots"):
 		var menu_capture: Script = load("res://scripts/capture_menu.gd")

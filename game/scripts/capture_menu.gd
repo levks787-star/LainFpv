@@ -1,5 +1,22 @@
 extends Node
 
+func start_audio(menu: Node) -> void:
+	await _frames(8)
+	menu.call("show_page", "settings")
+	await _frames(3)
+	var panel := menu.get_node_or_null("SettingsPanel")
+	if panel == null:
+		_fail("audio settings")
+		return
+	panel.set("_cat", "audio")
+	panel.call("rebuild")
+	await _frames(8)
+	DirAccess.make_dir_recursive_absolute("/tmp/lainfpv-sound")
+	if not await _save("/tmp/lainfpv-sound/audio-settings.png"):
+		return
+	print("AUDIO SHOT DONE")
+	get_tree().quit(0)
+
 func start(host) -> void:
 	if host.get("drone") != null:
 		_pause(host)

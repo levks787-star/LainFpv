@@ -33,6 +33,34 @@ static func creak() -> AudioStreamWAV:
 		samples[i] = (sin(phase) + 0.28 * sin(phase * 2.4)) * env * 0.65
 	return _pack(samples, false)
 
+static func motor_loop(kind: String) -> AudioStreamWAV:
+	if kind == "whoop":
+		return _tone(260.0, [0.12, 0.48, 0.42, 0.28, 0.16], true)
+	if kind == "inch3":
+		return _tone(168.0, [0.42, 0.36, 0.22, 0.12], true)
+	return _tone(92.0, [0.8, 0.26, 0.1, 0.04], true)
+
+static func whistle() -> AudioStreamWAV:
+	return _tone(1680.0, [0.72, 0.2, 0.08], true)
+
+static func wind_hiss() -> AudioStreamWAV:
+	return _noise(1.1, 4800.0, 1100.0, 41, true)
+
+static func thud() -> AudioStreamWAV:
+	var count := int(0.42 * RATE)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 53
+	var phase := 0.0
+	for i in count:
+		var t := float(i) / float(count)
+		var env := exp(-t * 7.5)
+		phase += TAU * lerpf(90.0, 38.0, t) / float(RATE)
+		var noise := rng.randf_range(-1.0, 1.0) * exp(-t * 14.0)
+		samples[i] = (sin(phase) * 0.85 + noise * 0.55) * env
+	return _pack(samples, false)
+
 static func beep() -> AudioStreamWAV:
 	var count := int(0.055 * RATE)
 	var samples := PackedFloat32Array()
