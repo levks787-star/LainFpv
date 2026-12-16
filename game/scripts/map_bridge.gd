@@ -63,6 +63,10 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(-3, 4, -16))
 	kit.creak_points.append(Vector3(3, 4, -34))
 	kit.cc0.dress_bridge()
+	kit.night_lamp(Vector3(-3.15, 5.15, -16), 3.1, Color(1.0, 0.82, 0.55), "wall", false)
+	kit.night_lamp(Vector3(3.15, 5.15, -22), 2.9, Color(1.0, 0.8, 0.52), "wall", false)
+	kit.night_lamp(Vector3(-3.15, 5.15, -30), 2.8, Color(1.0, 0.84, 0.58), "wall", false)
+	kit.night_lamp(Vector3(3.15, 5.15, -38), 2.6, Color(0.95, 0.86, 0.66), "wall", false)
 	kit.edge("bridge", Vector3(0.0, 0.0, -4.0), Vector2(40.0, 44.0), -0.12)
 
 func _span(kit: MapKit) -> void:

@@ -53,6 +53,10 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(10, 1.5, -20))
 	kit.creak_points.append(Vector3(0, 0.4, -24))
 	kit.cc0.dress_forest()
+	kit.night_lamp(Vector3(-10, 0, -16), 2.7, Color(1.0, 0.76, 0.46), "pole", false)
+	kit.night_lamp(Vector3(-3.5, 0, -15.2), 2.5, Color(1.0, 0.8, 0.5), "pole", false)
+	kit.night_lamp(Vector3(4.5, 0, -15.6), 2.6, Color(1.0, 0.78, 0.48), "pole", false)
+	kit.night_lamp(Vector3(11, 0, -17), 2.3, Color(0.96, 0.82, 0.55), "pole", false)
 	kit.edge("forest", Vector3(0.0, 0.0, -16.0), Vector2(62.0, 68.0), -0.55)
 
 func _trees(kit: MapKit) -> void:

@@ -31,6 +31,10 @@ func setup(sim: Node) -> void:
 	pause.name = "PauseMenu"
 	add_child(pause)
 	pause.call("setup", sim)
+	var weather_script: Script = load("res://scripts/weather.gd")
+	var weather: Node = weather_script.new()
+	weather.name = "Weather"
+	add_child(weather)
 	_shadows()
 	if not Settings.changed.is_connected(_on_settings):
 		Settings.changed.connect(_on_settings)
@@ -41,3 +45,6 @@ func _on_settings(section: String) -> void:
 
 func _shadows() -> void:
 	Gfx.apply_world()
+	var weather := get_node_or_null("Weather")
+	if weather != null and weather.has_method("apply"):
+		weather.call("apply")

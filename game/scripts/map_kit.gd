@@ -274,6 +274,100 @@ func container(pos: Vector3, yaw: float, tint: Vector3, length: float = 6.0) -> 
 	var door := box(door_pos, Vector3(1.05, 2.15, 0.06), "paintmetal", false, Vector3(0, yaw + rng.randf_range(8, 22), 0), Vector4(0.4, 0.0, 0.7, 0.0), tint * 0.85, 0.4, true, false)
 	cc0.cover_container(body, door)
 
+func night_lamp(pos: Vector3, energy: float, color: Color, kind: String, shadow: bool = false) -> void:
+	var glow_pos := pos
+	var light: Light3D
+	if kind == "pole" or kind == "mast":
+		var tall := 6.2 if kind == "mast" else 4.5
+		_stand(pos, tall, kind == "pole")
+		glow_pos = pos + Vector3(0.62 if kind == "pole" else 0.0, tall, 0.0)
+		if kind == "mast":
+			var spot := SpotLight3D.new()
+			spot.spot_range = 18.0 + energy * 1.5
+			spot.spot_angle = 48.0
+			spot.rotation_degrees = Vector3(-68, 25, 0)
+			light = spot
+		else:
+			var omni := OmniLight3D.new()
+			omni.omni_range = 8.0 + energy * 1.4
+			light = omni
+		light.position = glow_pos
+	elif kind == "wall":
+		box(pos, Vector3(0.22, 0.14, 0.16), "iron", false, Vector3.ZERO, Vector4(0.35, 0.0, 0.45, 0.0), Vector3(0.32, 0.32, 0.34), 1.1, false, false)
+		glow_pos = pos + Vector3(0, -0.02, 0.1)
+		var omni := OmniLight3D.new()
+		omni.omni_range = 7.0 + energy
+		light = omni
+		light.position = glow_pos
+	elif kind == "beacon":
+		var omni := OmniLight3D.new()
+		omni.omni_range = 22.0
+		light = omni
+		light.position = pos
+		light.set_meta("blink", true)
+		glow_pos = pos
+	else:
+		box(pos, Vector3(0.62, 0.16, 0.28), "iron", false, Vector3(62, 18, 0), Vector4(0.3, 0.0, 0.5, 0.0), Vector3(0.38, 0.38, 0.4), 0.9, false, false)
+		var spot := SpotLight3D.new()
+		spot.spot_range = 24.0 + energy
+		spot.spot_angle = 46.0
+		spot.rotation_degrees = Vector3(-78, 15, 0)
+		light = spot
+		light.position = pos
+		glow_pos = pos + Vector3(0, -0.12, 0.16)
+	var bulb := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.09 if kind == "beacon" else 0.055
+	sphere.height = sphere.radius * 2.0
+	sphere.radial_segments = 8
+	sphere.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 0.9 if kind == "beacon" else 1.5
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bulb.mesh = sphere
+	bulb.material_override = mat
+	bulb.position = glow_pos
+	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kind == "beacon":
+		bulb.add_to_group("beacon_glow")
+	root.add_child(bulb)
+	light.light_color = color
+	light.light_energy = 0.0
+	light.shadow_enabled = false
+	light.add_to_group("night_light")
+	light.set_meta("budget_energy", energy)
+	light.set_meta("budget_shadow", shadow)
+	light.set_meta("lit", false)
+	root.add_child(light)
+
+func _stand(pos: Vector3, tall: float, arm: bool) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = pos + Vector3(0, tall * 0.5, 0)
+	var mesh_inst := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.04
+	mesh.bottom_radius = 0.07
+	mesh.height = tall
+	mesh.radial_segments = 6
+	mesh_inst.mesh = mesh
+	_paint(mesh_inst, "iron", Vector4(0.45, 0.08, 0.55, 0.0), Vector3(0.42, 0.4, 0.38), 1.5)
+	body.add_child(mesh_inst)
+	var shape_node := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.08
+	shape.height = tall
+	shape_node.shape = shape
+	body.add_child(shape_node)
+	root.add_child(body)
+	if arm:
+		box(pos + Vector3(0.32, tall, 0), Vector3(0.7, 0.045, 0.045), "iron", false, Vector3.ZERO, Vector4(0.4, 0.0, 0.5, 0.0), Vector3(0.4, 0.38, 0.36), 1.3, false, false)
+		box(pos + Vector3(0.62, tall - 0.12, 0), Vector3(0.24, 0.1, 0.18), "iron", false, Vector3.ZERO, Vector4(0.35, 0.0, 0.45, 0.0), Vector3(0.34, 0.33, 0.32), 1.0, false, false)
+
 func lamp(pos: Vector3, energy: float, color: Color, flicker: bool) -> void:
 	box(pos, Vector3(0.28, 0.16, 0.22), "iron", false, Vector3.ZERO, Vector4(0.2, 0.0, 0.4, 0.0), Vector3(0.4, 0.4, 0.42), 1.2, false, false)
 	var bulb := MeshInstance3D.new()

@@ -78,7 +78,14 @@ func _fill(kit: MapKit) -> void:
 	kit.creak_points.append(Vector3(8, 5, -30))
 	kit.creak_points.append(Vector3(22, 10, -40))
 	kit.cc0.dress_yard()
+	_site_lights(kit)
 	kit.edge("yard", Vector3(0.0, 0.0, -24.0), Vector2(76.0, 88.0), 0.0)
+
+func _site_lights(kit: MapKit) -> void:
+	kit.night_lamp(Vector3(-18, 21.4, -32), 6.2, Color(1.0, 0.84, 0.58), "flood", true)
+	kit.night_lamp(Vector3(12.5, 7.55, -27), 5.4, Color(1.0, 0.9, 0.7), "flood", true)
+	kit.night_lamp(Vector3(-30, 0, -18), 4.4, Color(1.0, 0.8, 0.52), "mast", false)
+	kit.night_lamp(Vector3(20, 0, -48), 3.8, Color(1.0, 0.78, 0.48), "mast", false)
 
 func _frame(kit: MapKit) -> void:
 	for ix in 4:

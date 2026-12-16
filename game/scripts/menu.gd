@@ -24,9 +24,16 @@ func _ready() -> void:
 		print("RACE PASS" if race_ok else "RACE FAIL")
 		get_tree().quit(0 if race_ok else 1)
 		return
+	if _has("--weather-test"):
+		var weather_data = preload("res://scripts/weather.gd")
+		var weather_ok: bool = weather_data.self_test()
+		print("WEATHER PASS" if weather_ok else "WEATHER FAIL")
+		get_tree().quit(0 if weather_ok else 1)
+		return
 	if not _has("--race-shot"):
 		Settings.set_value("game", "race", "", false)
-	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot")):
+	var look := _arg_value("--look-shot")
+	if not (_has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != ""):
 		Stage.attach(self)
 		_fill_lang()
 	if _has("--shots"):
@@ -39,7 +46,15 @@ func _ready() -> void:
 		Settings.set_value("game", "map", "yard", false)
 		Settings.set_value("game", "laps", 3, false)
 		Settings.set_value("game", "race", "yard_hall", false)
-	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot"):
+	if look != "":
+		Settings.set_value("game", "map", "yard", false)
+		Settings.set_value("game", "race", "", false)
+		Settings.set_value("video", "noise", false, false)
+		var sky := "day"
+		if look == "sunset" or look == "overcast" or look == "rain" or look == "night":
+			sky = look
+		Settings.set_value("game", "weather", sky, false)
+	if _has("--self-test") or _has("--bench") or _has("--map-test") or _has("--compare-shots") or _has("--grass-shots") or _has("--trail-shot") or _has("--race-shot") or look != "":
 		call_deferred("_go_flight")
 		return
 	if _has("--map-shot"):
@@ -89,6 +104,8 @@ func show_page(page: String) -> void:
 			_maps()
 		"race":
 			_race()
+		"weather":
+			_weather()
 		"settings":
 			_settings()
 	for child in get_children():
@@ -123,6 +140,7 @@ func _home() -> void:
 		["Fly", "menu_fly", _fly_free],
 		["Drone", "menu_drone", func(): call_deferred("show_page", "drones")],
 		["Map", "menu_map", func(): call_deferred("show_page", "maps")],
+		["Weather", "menu_weather", func(): call_deferred("show_page", "weather")],
 		["Race", "menu_race", func(): call_deferred("show_page", "race")],
 		["Settings", "menu_settings", func(): call_deferred("show_page", "settings")],
 		["Quit", "menu_quit", func(): get_tree().quit()],
@@ -227,6 +245,35 @@ func _pick_drone(path: String) -> void:
 func _pick_map(id: String) -> void:
 	Settings.set_value("game", "map", id)
 	call_deferred("show_page", "maps")
+
+func _weather() -> void:
+	_label(tr("weather_title"), 40, Vector2(96, 48))
+	var note := _label(tr("weather_note"), 16, Vector2(96, 108))
+	note.custom_minimum_size = Vector2(760, 40)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.modulate = Color(0.68, 0.84, 0.66)
+	var now := str(Settings.get_value("game", "weather", "day"))
+	var ids: Array[String] = ["day", "sunset", "overcast", "rain", "night"]
+	var previous: Button = null
+	for index in ids.size():
+		var id := ids[index]
+		var mark := "●  " if id == now else ""
+		var button := _action("Sky%d" % index, mark + tr("weather_" + id), Vector2(96, 168 + index * 64), Vector2(420, 52), _pick_weather.bind(id))
+		if previous != null:
+			previous.focus_neighbor_bottom = button.get_path()
+			button.focus_neighbor_top = previous.get_path()
+		previous = button
+	var back := _action("Back", tr("menu_back"), Vector2(96, 168 + ids.size() * 64 + 8), Vector2(280, 50), func(): show_page("home"))
+	if previous != null:
+		previous.focus_neighbor_bottom = back.get_path()
+		back.focus_neighbor_top = previous.get_path()
+	var first := get_node_or_null("Sky0") as Button
+	if first != null:
+		first.call_deferred("grab_focus")
+
+func _pick_weather(id: String) -> void:
+	Settings.set_value("game", "weather", id)
+	call_deferred("show_page", "weather")
 
 func _fly_free() -> void:
 	Settings.set_value("game", "race", "", false)
@@ -473,6 +520,13 @@ func _move_focus(direction: int) -> void:
 		var next := get_node_or_null(neighbor)
 		if next is Control:
 			next.grab_focus()
+
+func _arg_value(flag: String) -> String:
+	var args := OS.get_cmdline_user_args()
+	for i in args.size():
+		if str(args[i]) == flag and i + 1 < args.size():
+			return str(args[i + 1])
+	return ""
 
 func _has(flag: String) -> bool:
 	for arg in OS.get_cmdline_user_args():

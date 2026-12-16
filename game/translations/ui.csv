@@ -116,3 +116,11 @@ course_forest_rocks,The rocks,Камни
 course_bridge_under,Under the bridge,Под мостом
 course_bridge_deck,Along the deck,По настилу
 course_bridge_banks,The banks,Берега
+menu_weather,Weather,Погода
+weather_title,Weather,Погода
+weather_day,Day,День
+weather_sunset,Sunset,Закат
+weather_overcast,Overcast,Пасмурно
+weather_rain,Rain,Дождь
+weather_night,Night,Ночь
+weather_note,Day keeps the map light. Other choices change the sun and the fog.,День оставляет свет карты. Остальные меняют солнце и туман.

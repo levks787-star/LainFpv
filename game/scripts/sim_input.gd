@@ -96,6 +96,12 @@ func _ready() -> void:
 		race_node.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(race_node)
 		race_node.call("start")
+	if _arg_value("--look-shot") != "":
+		var look_capture: Script = load("res://scripts/capture_look.gd")
+		var look_node: Node = look_capture.new()
+		look_node.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(look_node)
+		look_node.call("start")
 
 func _physics_process(_delta: float) -> void:
 	if drone == null or finished or manual_sticks:
@@ -383,6 +389,13 @@ func _wants_menu_shots() -> bool:
 
 func _wants_self_test() -> bool:
 	return _has_arg("--self-test")
+
+func _arg_value(flag: String) -> String:
+	var args := OS.get_cmdline_user_args()
+	for i in args.size():
+		if str(args[i]) == flag and i + 1 < args.size():
+			return str(args[i + 1])
+	return ""
 
 func _has_arg(flag: String) -> bool:
 	for arg in OS.get_cmdline_user_args():

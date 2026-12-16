@@ -236,6 +236,7 @@ func _fill_defaults() -> void:
 	_fill("game", "locale", "en")
 	_fill("game", "race", "")
 	_fill("game", "laps", 3)
+	_fill("game", "weather", "day")
 	_fill("radio", "device", -1)
 	_fill("radio", "axis_roll", 0)
 	_fill("radio", "axis_pitch", 1)
